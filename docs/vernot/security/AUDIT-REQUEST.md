@@ -40,7 +40,8 @@ genuine, with a report we may publish in full and link from the spec and the sit
 
 - This repository at a tagged commit, the spec, test vectors, the conformance suite and the NIST ACVP,
   Wycheproof and X-Wing harnesses.
-- The threat model ([THREAT-MODEL.md](THREAT-MODEL.md)) and the open items of spec Section 17.3.
+- The threat model ([THREAT-MODEL.md](THREAT-MODEL.md)), the state diagrams
+  ([STATE-MACHINES.md](STATE-MACHINES.md)) and the open items of spec Section 17.3.
 - Earlier internal findings after the auditor's first pass, so the pass is not primed.
 - A named contact and 48-hour answers.
 

@@ -23,8 +23,62 @@ _DROP = re.compile("[\ud800-\udfff\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _SPACE = re.compile("[\\s\\x00-\\x1f\\x7f-\\x9f\\ufeff]+")
 
 
+_DIGIT = "0123456789"
+_LONG = re.compile(r"[0-9](?:[ -]?[0-9]){13}")
+
+
+def _card_lengths(d: str) -> tuple[int, ...]:
+    """How long a card number that starts like this can be: Visa, Mastercard, Amex, Discover, Diners, JCB, UnionPay."""
+    n = int(d[:4])
+    if d[0] == "4":
+        return (16, 19)
+    if 5100 <= n < 5600 or 2221 <= n <= 2720 or 3528 <= n <= 3589:
+        return (16,)
+    if d[:2] in ("34", "37"):
+        return (15,)
+    if 300 <= n // 10 <= 305 or d[:2] in ("36", "38", "39"):
+        return (14,)
+    return (16, 17, 18, 19) if n == 6011 or 644 <= n // 10 <= 649 or d[:2] in ("65", "62") else ()
+
+
+def _luhn(d: str) -> bool:
+    return sum(sum(divmod(int(c) * (2 if i % 2 else 1), 10)) for i, c in enumerate(reversed(d))) % 10 == 0
+
+
+def hide_cards(s: str) -> str:
+    """Takes out numbers that look like payment cards, also written with spaces or dashes, and leaves the last four digits."""
+    if not _LONG.search(s):
+        return s
+    out, i, n = [], 0, len(s)
+    while i < n:
+        digits, hit = "", 0
+        if s[i] in _DIGIT and (i == 0 or s[i - 1] not in _DIGIT) and not (i > 1 and s[i - 1] == "." and s[i - 2] in _DIGIT):
+            for j in range(i, n):
+                last = j + 1 >= n or s[j + 1] not in _DIGIT
+                if s[j] in " -" and not last:
+                    continue
+                if s[j] not in _DIGIT or len(digits) >= 19:
+                    break
+                digits += s[j]
+                if len(digits) >= 14 and last and len(digits) in _card_lengths(digits) and _luhn(digits):
+                    hit = j + 1
+                    break
+        if hit:
+            out.append(f"(looks like a card number, ends {digits[-4:]})")
+            i = hit
+        else:
+            out.append(s[i])
+            i += 1
+    return "".join(out)
+
+
 def clean_summary(x: Any) -> Optional[str]:
-    """One line of plain text: no control or direction marks, single spaces, at most SUMMARY_MAX characters."""
+    """One line of plain text with no card numbers: no control or direction marks, single spaces, at most SUMMARY_MAX characters."""
+    return plain_line(hide_cards(_DROP.sub("", x))) if isinstance(x, str) else None
+
+
+def plain_line(x: Any) -> Optional[str]:
+    """The same, whatever its numbers look like: for names that are compared."""
     if not isinstance(x, str):
         return None
     s = _SPACE.sub(" ", _DROP.sub("", x)).strip()

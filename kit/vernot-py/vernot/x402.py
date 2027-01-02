@@ -144,32 +144,44 @@ def attach_request(payment: Mapping[str, Any], declared: Mapping[str, Any], enve
     return {**payment, "extensions": ext}
 
 
+def _info(holder: Mapping[str, Any]) -> Optional[Mapping[str, Any]]:
+    """`extensions[EXT_KEY].info`, or None when any part of that path is missing or not an object."""
+    x: Any = holder
+    for k in ("extensions", EXT_KEY, "info"):
+        x = x.get(k) if isinstance(x, Mapping) else None
+    return x if isinstance(x, Mapping) else None
+
+
 def request_envelope(payment: Mapping[str, Any]) -> Optional[dict[str, Any]]:
-    e = (payment.get("extensions") or {}).get(EXT_KEY)
-    req = (e or {}).get("info", {}).get("request") if isinstance(e, Mapping) else None
+    req = (_info(payment) or {}).get("request")
     return req if isinstance(req, dict) else None
 
 
 def echo_matches(payment: Mapping[str, Any], declared: Mapping[str, Any]) -> bool:
     """Server side: the client echoed the declaration unchanged and only appended `request`."""
-    e = (payment.get("extensions") or {}).get(EXT_KEY)
-    info = e.get("info") if isinstance(e, Mapping) else None
-    if not isinstance(info, Mapping):
+    info = _info(payment)
+    if info is None:
         return False
     rest = {k: v for k, v in info.items() if k != "request"}
-    return jcs(rest) == jcs(declared["info"])
+    try:
+        return jcs(rest) == jcs(declared["info"])
+    except (ValueError, TypeError, RecursionError):  # not a value canonical JSON can hold
+        return False
 
 
 def bind_request(payment: Mapping[str, Any], req: HttpRequestFacts, verified: VernotJ, fmt: Optional[str]) -> tuple[bool, str]:
     """After the wire verified (addressed to this server): (True, request id) when it signs this HTTP
     request and this payment authorization, else (False, "binding_mismatch" | "invalid_message")."""
-    e = (payment.get("extensions") or {}).get(EXT_KEY)
-    info = e.get("info") if isinstance(e, Mapping) else None
-    if not isinstance(info, Mapping) or fmt not in (info.get("formats") or []):
+    info = _info(payment)
+    formats = info.get("formats") if info else None
+    if not isinstance(formats, list) or fmt not in formats:
         return False, "invalid_message"
     if verified.get("type") != "task_request" or verified.get("content") != request_content(req):
         return False, "binding_mismatch"
-    want = payment_binding(payment)
+    try:
+        want = payment_binding(payment)
+    except (KeyError, ValueError, TypeError, RecursionError):  # missing, or something canonical JSON can't hold
+        return False, "binding_mismatch"
     md = verified.get("metadata") or {}
     if md.get("x402_accepted") != want["x402_accepted"] or md.get("x402_payload") != want["x402_payload"]:
         return False, "binding_mismatch"
@@ -197,8 +209,7 @@ def attach_response(settlement: Mapping[str, Any], envelope: Mapping[str, Any]) 
 
 
 def response_envelope(settlement: Mapping[str, Any]) -> Optional[dict[str, Any]]:
-    e = (settlement.get("extensions") or {}).get(EXT_KEY)
-    r = (e or {}).get("info", {}).get("response") if isinstance(e, Mapping) else None
+    r = (_info(settlement) or {}).get("response")
     return r if isinstance(r, dict) else None
 
 

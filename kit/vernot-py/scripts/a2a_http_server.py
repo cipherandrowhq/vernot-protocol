@@ -78,7 +78,7 @@ async def main(flags):
                      skills=[AgentSkill(id="quote", name="quote", description="Quote a lane", tags=["rates"])])
     signer = Signer(None)
     signer.app = Starlette(routes=create_jsonrpc_routes(DefaultRequestHandler(Rates(signer), InMemoryTaskStore(), card), "/"))
-    policy = DelegationPolicy(trusted_roots=[person.key_id]) if "check" in flags else None
+    policy = DelegationPolicy(trusted_roots=[person.key_id], grant_status="off") if "check" in flags else None
     app = VernotA2AMiddleware(signer, v, check_delegation=policy)
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
     task = asyncio.create_task(server.serve(sockets=[sock]))

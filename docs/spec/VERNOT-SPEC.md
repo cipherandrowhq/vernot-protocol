@@ -117,6 +117,9 @@ Paul Wouters on the DISPATCH list.
   again by someone else (Section 15.5), component keys of a composite key (Section
   8.5), what a batch proof reveals (Section 8.6), what the formal models leave out
   (Section 15.13) and what an observer learns (Section 16).
+- Rotation and revocation (Sections 12.3, 12.4): who enforces the 7-day overlap
+  and for which keys, and that each move of `compromised_since` adds a feed entry,
+  which two sentences stated differently.
 - Signature with SLH-DSA-SHAKE-128f [FIPS205] as an optional NQ version 7
   (Section 8.9).
 - Attestations can carry a fingerprint of the stamp rules that were applied,
@@ -2555,6 +2558,16 @@ Let `L` be the latest of every `now` at which the verifier has checked a
 message and every `time` it has accepted. Before step 2, if `now < L - K`, the
 verifier MUST reject with `stale`; it then sets `L` to `now` if `now` is later.
 
+Restart. A verifier that keeps the seen-set only in memory forgets it when it
+restarts, and could accept a message a second time inside `W`. Such a verifier
+SHOULD treat as `stale` any message with `time` earlier than its own start. That
+does not cover a sender whose clock runs ahead, since its message can have a
+`time` after the restart. Before accepting a message with `time > now`, the
+verifier SHOULD record the sender and a time later than `time` in storage that
+survives, and after a restart treat as `stale` any message from that sender with
+an earlier `time`. Both rules assume a clock that does not step back across the
+restart.
+
 Queued messages. A message that waits in a queue longer than `W` is stale, and
 a verifier MUST NOT switch to archive mode to accept it for action. Either the
 verifier raises `W` (up to 24 hours) with a durable seen-set, or the sender
@@ -2837,6 +2850,15 @@ A key's lifetime SHOULD be at most 180 days. Registries enforce it by setting
 new key, then the agent starts signing with it, then the owner revokes or lets
 expire the old key. Both keys MAY be active for an overlap of up to 7 days.
 
+The registry enforces the overlap. When an owner registers a key for an agent
+that already has an active key of the same algorithm, or names the key it
+replaces, the registry MUST bring `expires_at` of the replaced key forward to at
+most 7 days from then, unless the owner states that the new key is an
+additional one. A key of another algorithm is not a replacement by itself: an
+agent can hold a signing key and an encryption key, or two signing algorithms
+during a migration. To move to another algorithm, the owner names the key it
+replaces or revokes it.
+
 ### 12.4 Revocation
 
 Revocation takes effect at `revoked_at`. A verifier MUST reject a live message
@@ -2909,8 +2931,9 @@ each entry it reads. It MUST refuse a checkpoint more than 1 hour old, more
 than 5 minutes in the future, or older than the last one it accepted. While its
 feed is stale, an archive verifier treats every key as unknown.
 
-A revocation yields exactly one feed entry per key. The registry writes the
-revocation and its feed entry atomically, or appends to the log first. A log
+A revocation yields exactly one feed entry, and so does each later move of
+`compromised_since`. Repeating a call that changes nothing adds none. The registry
+writes each change and its feed entry atomically, or appends to the log first. A log
 MAY carry witness cosignatures on its checkpoints, which let clients detect a
 log that shows different views to different clients. The registry and log
 keys are separate from each other and from any signing or attester key.

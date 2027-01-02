@@ -17,6 +17,7 @@ import { bytesToHex } from "./codebook";
 import { keyTrustedAt, resolveKey, type KeyRecord, type KeyResolver } from "./verifier";
 import type { VernotIdentity } from "./sdk";
 import type { VernotJ } from "./core";
+import { grantStatusFor, type GrantStatusMode } from "./grantStatusDefault";
 
 export const GRANT_CONTEXT = new TextEncoder().encode("vernot-grant-v1");
 /** Metadata key that carries the chain, as the JCS text of the grant array. */
@@ -72,8 +73,9 @@ export type GrantStatus = "active" | "revoked" | "unavailable";
 /**
  * Looks up whether the grant `grantId` from `issuer` was revoked. `fresh` is true when the chain
  * carries a `live_status` caveat: the answer must then be at most 5 seconds old, not a cached one.
+ * `action` and `chain` say what is being judged, for a source that does not ask about every call.
  */
-export type GrantStatusCheck = (issuer: string, grantId: string, opts: { fresh: boolean }) => GrantStatus | Promise<GrantStatus>;
+export type GrantStatusCheck = (issuer: string, grantId: string, opts: { fresh: boolean; action?: DelegatedAction; chain?: DelegationGrant[] }) => GrantStatus | Promise<GrantStatus>;
 
 /**
  * One use to record for a `once` or `budget` caveat. `key` is ledgerKey(grant, caveat index).
@@ -100,7 +102,7 @@ export interface DelegationCheckOptions {
   trustedRoots: string[] | ((rec: KeyRecord) => boolean);
   /** Time to judge at: now for live use, a trusted time for archive checks. */
   at?: number;
-  /** Revocation lookup (spec 12.8.1), for example registryGrantStatus(). Without it a `live_status` caveat fails closed. */
+  /** Revocation lookup (spec 12.8.1), for example cloudGrantStatus(). verifyDelegation itself never asks anyone: without it a `live_status` caveat fails closed. */
   grantStatus?: GrantStatusCheck;
   /** Use counter for `once` and `budget` caveats (spec 12.8.2). Without it they fail closed. Archive checks pass ARCHIVE_LEDGER. */
   ledger?: GrantLedger;
@@ -111,7 +113,8 @@ export interface DelegationPolicy {
   trustedRoots: DelegationCheckOptions["trustedRoots"];
   /** Refuse a message that carries no chain. Default true. */
   required?: boolean;
-  grantStatus?: GrantStatusCheck;
+  /** How to learn that a grant was cancelled (spec 12.8.1): your own source, or a mode. Left out: VERNOT Cloud is asked. */
+  grantStatus?: GrantStatusCheck | GrantStatusMode;
   ledger?: GrantLedger;
 }
 
@@ -428,7 +431,7 @@ export async function verifyDelegation(
   if (opts.grantStatus) {
     for (let i = 0; i < chain.length; i++) {
       let s: GrantStatus;
-      try { s = await opts.grantStatus(chain[i].issuer, chain[i].id, { fresh }); } catch { s = "unavailable"; }
+      try { s = await opts.grantStatus(chain[i].issuer, chain[i].id, { fresh, action, chain }); } catch { s = "unavailable"; }
       if (s === "revoked") return { ok: false, reason: "delegation_revoked", detail: `grant ${i}` };
       if (s !== "active") return { ok: false, reason: "unavailable", detail: `grant ${i}: status` };
     }
@@ -457,13 +460,16 @@ function scopeWithin(child: string, parent: string[]): boolean {
 /**
  * Checks the chain a verified message carries. `required` makes a message without one fail
  * with `delegation_required`; otherwise such a message passes with `{ ok: true }` and no root.
+ * Asks VERNOT Cloud whether a grant was cancelled unless `grantStatus` says otherwise, or `at` is more than 5 minutes
+ * ago: a check of an old record is judged from the record alone.
  */
 export async function checkMessageDelegation(
-  msg: VernotJ, signerKeyId: string, action: DelegatedAction, opts: DelegationCheckOptions & { required?: boolean },
+  msg: VernotJ, signerKeyId: string, action: DelegatedAction,
+  opts: Omit<DelegationCheckOptions, "grantStatus"> & Pick<DelegationPolicy, "required" | "grantStatus">,
 ): Promise<DelegationResult | { ok: true; none: true }> {
   const raw = msg.metadata?.[DELEGATION_META_KEY];
   if (raw === undefined) return opts.required ? { ok: false, reason: "delegation_required" } : { ok: true, none: true };
   const chain = parseChain(raw);
   if (!chain) return { ok: false, reason: "delegation_invalid", detail: "metadata is not a grant chain" };
-  return verifyDelegation(chain, signerKeyId, action, opts);
+  return verifyDelegation(chain, signerKeyId, action, { ...opts, grantStatus: grantStatusFor(opts.grantStatus, action, chain, opts.at) });
 }

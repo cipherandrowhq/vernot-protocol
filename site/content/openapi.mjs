@@ -421,7 +421,9 @@ const stamping = (site, cloud) => ({
       { name: "Vernot-Reference", in: "header", required: false, schema: { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9#][A-Za-z0-9 ._:/#-]{0,63}$" },
         description: "Optional. Your own reference for this receipt, such as an order number, so your team can search for it in the dashboard. Kept beside the receipt, never in it. Do not send names or other personal data. SDK: reference." },
       { name: "Vernot-Late", in: "header", required: false, schema: { type: "string", pattern: "^[1-9][0-9]{0,6};(timeout|network|server|rate|queue|key)$" },
-        description: "Optional. For a message that had to wait: the seconds since the first try, and why. Integration health in the dashboard counts these. The SDK Stampers send it on their own." }],
+        description: "Optional. For a message that had to wait: the seconds since the first try, and why. Integration health in the dashboard counts these. The SDK Stampers send it on their own." },
+      { name: "Vernot-Waiting", in: "header", required: false, schema: { type: "string", pattern: "^[0-9]{1,6};(disk|memory)$" },
+        description: "Optional. How many more messages wait in the sender's queue behind this one, and whether the queue outlives the program. The dashboard says so when they stay unsent. The SDK Stampers send it on their own." }],
       requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
       responses: {
         200: JSON_OBJ("{ stamped: true, receipt: { attestation, signature }, stamps_this_month }"),

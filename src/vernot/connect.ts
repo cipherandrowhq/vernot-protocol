@@ -20,8 +20,10 @@
  */
 import { createIdentity, vernot as makeVernot, type VernotIdentity } from "./sdk";
 import { Stamper, memoryStampStore, wireBytes } from "./stampQueue";
-import { Trail, type TrailRecord } from "./trail";
+import { lateTrailId, Trail, type TrailRecord } from "./trail";
 import { cleanSummary, stampDigest } from "./receipts/summaryLine";
+import { lateKeeper } from "./trailFile";
+import { fileStampStore } from "./stampFiles";
 import { b64url, carried, envOf, Extra, fingerprint, keyInFile, lateContext, nameOk, open, parseSecret, perOf, placeOf, plain, readAmount, readPer, seal, sealKeys, seesMore, split, wordsOf, type Env, type Place } from "./askWire";
 
 export type NotDoneCode = "waiting" | "over_day" | "too_big" | /** More than one call may be. */ "over_most" | /** The owner blocked this customer. */ "blocked" | "over_times" | "never" | "no_amount" | "stopped" | "said_no" | "expired" | "too_many" | "unreachable" | "not_set_up"
@@ -49,8 +51,18 @@ export interface ConnectOptions {
   after?: (call: ApprovedCall) => unknown;
   /** Keeps each signed record, such as in your database. Default: the trails folder, where there is a disk to keep. */
   save?: (record: TrailRecord) => unknown;
+  /**
+   * Which person or program asked the agent, such as the signed in user's email, or a function that returns it when a call is
+   * made. It is signed into your own record beside each call, and is not sent to VERNOT. It is what your program says, so take it from your own sign in.
+   */
+  askedBy?: string | (() => unknown);
   /** Signed receipts of each call. Default true. */
   receipts?: boolean;
+  /**
+   * Keeps what goes into and comes out of each tool beside the signed record instead of inside it, so it can be taken out
+   * later and the rest still checks out (`redactTrail`). For personal details. Only records made from then on. Default false.
+   */
+  redactable?: boolean;
   /** For every tool, unless it says otherwise: see `ToolOptions.blockIfUnsure`. */
   blockIfUnsure?: boolean;
   env?: Env;
@@ -78,6 +90,8 @@ export interface ToolOptions<A extends unknown[] = unknown[]> {
   blockIfUnsure?: boolean;
   /** Who the call is for, such as the signed in user's id, or a function that gets what the tool gets and returns it. For a tool that knows its visitor some other way than by its arguments: a person sees it, and a yes for one never runs for another. */
   who?: string | ((...args: any[]) => unknown);
+  /** Which person or program asked for this call, in place of the one for the whole agent: see `ConnectOptions.askedBy`. The function gets what the tool gets. */
+  askedBy?: string | ((...args: any[]) => unknown);
   wait?: number;
   after?: (call: ApprovedCall) => unknown;
 }
@@ -95,6 +109,8 @@ interface Job {
   args: unknown[]; data: unknown[] | null; ctx: unknown[]; amount?: number;
   run(args: unknown[]): unknown;
   who?: string;
+  /** Who asked the agent, for its own record only. */
+  asked?: string;
   /** The one function, object or signed in user this call belongs to: never joined with another's. */
   mark?: string;
   /** Places left out in its arguments. */
@@ -134,7 +150,7 @@ const NOTES: Record<NotDoneCode, string> = {
   over_day: "was not done: it would go over today's limit.", too_big: "was not done: it is more than a whole day's limit.", over_most: "was not done: it is more than one call may be.",
   blocked: "was not done: it is for one you blocked, or it didn't say who it is for.", over_times: "was not done: it was done as often as allowed today.", never: "was not done: your rule says never.",
   no_amount: "was not done: it has a limit, and no amount could be read.", stopped: "was not done: this agent is stopped.", said_no: "was not done: a person said no.", expired: "was not done: nobody answered in time.",
-  too_many: "was not done: too many calls already wait for an answer.", unreachable: "was not done: its rules could not be checked.", not_set_up: "was not done: this agent is not set up yet.",
+  too_many: "was not done: too many calls already wait for an answer.", unreachable: "was not run, because its rules could not be checked.", not_set_up: "was not done: this agent is not set up yet.",
   already_done: "got your yes and was done already, once.", being_done: "got your yes and is being done now, once.", failed: "failed after a yes.", changed: "was not done: the amount changed after the yes.",
 };
 const when = (at?: number) => (at ? ` at ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC` : "");
@@ -172,9 +188,11 @@ export type Wrapped<R> = R extends AsyncGenerator<infer T> | Generator<infer T> 
 class Unreachable extends Error { constructor(readonly problem: string, readonly setup = false, /** Cloud said this key may do nothing. */ readonly refused = false) { super(problem); } }
 /** One object of arguments is recorded as it is, like every other trail. */
 const asRecord = (j: Job) => { const p = j.data ?? []; return p.length === 1 && p[0] && typeof p[0] === "object" && !Array.isArray(p[0]) ? p[0] : { positional: p }; };
+const askedIn = (j: Job): Record<string, string> => (j.asked ? { asked_by: j.asked } : {});
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const newId = () => b64url(crypto.getRandomValues(new Uint8Array(18)));
 
+const NO_KEY_FILE = "trails/not-signed.log", safe = (name: string) => name.replace(/[^\w.-]+/g, "_");
 const nodeFs = () => (globalThis as { process?: { getBuiltinModule?: (id: string) => any } }).process?.getBuiltinModule?.("node:fs");
 
 export class Connection {
@@ -182,7 +200,10 @@ export class Connection {
   readonly place: Place;
   private readonly tools_ = new Map<string, Tool>();
   private ready_?: Promise<Ready>;
-  private trail_?: { trail: Trail; stamper: Stamper };
+  private trail_?: Trail;
+  private stamper_?: Stamper;
+  /** An approved call that an earlier run of this program asked for gets a small record of its own, which the report joins to the request. */
+  private late_ = new Map<string, Trail>();
   /** An owner keeps readable lines: Cloud says so in each answer. */
   private lines = false;
   /** The list of tools Cloud has. */
@@ -287,7 +308,14 @@ export class Connection {
     if (user.length) this.seen.add(name);
     const mark = [of?.bound ?? "", ...(who === undefined ? [of?.own ?? "", ...user.map((x) => { const p = plain([x]); return p ? JSON.stringify(p) : typeof x === "object" ? markOf(x as object) : newId(); })] : [])].filter(Boolean).join("\n");
     const gaps = own.flatMap((x, i) => (x === undefined ? [i] : []));
-    return { id: newId(), name, o, args: data ? data.map((x, i) => (gaps.includes(i) ? undefined : x)) : own, data, gaps, ctx, run, stays: !data || !of || Boolean(mark) || user.length > 0, mine: !of, ...(per === undefined ? {} : { per }), ...(who === undefined ? {} : { who }), ...(mark ? { mark } : {}), ...(amount === undefined ? {} : { amount }) };
+    return { id: newId(), name, o, args: data ? data.map((x, i) => (gaps.includes(i) ? undefined : x)) : own, data, gaps, ctx, run, stays: !data || !of || Boolean(mark) || user.length > 0, mine: !of, ...(per === undefined ? {} : { per }), ...(who === undefined ? {} : { who }), ...(mark ? { mark } : {}), ...(amount === undefined ? {} : { amount }), ...this.askedOf(name, o, own, ctx) };
+  }
+  private askedOf(name: string, o: ToolOptions<any[]>, own: unknown[], ctx: unknown[]): { asked?: string } {
+    try {
+      const mine = typeof o.askedBy === "function" ? o.askedBy(...own, ...ctx.map((x) => (x instanceof Extra ? x.run : x))) : o.askedBy, all = this.o.askedBy;
+      const x = mine ?? (typeof all === "function" ? all() : all), asked = x === undefined || x === null ? null : cleanSummary(String(x));
+      return asked ? { asked } : {};
+    } catch (e) { this.warn(`"askedBy" of ${name} failed (${e instanceof Error ? e.message : String(e)}), so its record does not say who asked.`); return {}; }
   }
   private whoOf(name: string, o: ToolOptions<any[]>, own: unknown[], ctx: unknown[]): string | undefined {
     if (typeof o.who !== "function") return o.who === undefined ? undefined : String(o.who);
@@ -326,9 +354,16 @@ export class Connection {
     return this.running ??= this.runReady().catch((e) => { this.report(e); return 0; }).finally(() => { this.running = undefined; });
   }
 
-  /** Waits for the receipts, and for word on how each call went, on their way. For the end of a script or a job. */
-  async flush(timeoutMs = 8_000): Promise<void> { await within(Promise.allSettled([...this.pending]).then(() => this.stamps()), timeoutMs); }
-  private async stamps(): Promise<void> { const t = this.trail_; if (t) await within(t.trail.flush(), 8_000); }
+  /**
+   * Waits for the receipts, and for word on how each call went, on their way. For the end of a script or a job. Where there is a
+   * disk to keep, a receipt that could not be sent waits in trails/unsent, and the next run sends it.
+   */
+  async flush(timeoutMs = 8_000): Promise<void> {
+    await within(Promise.allSettled([...this.pending]).then(() => this.stamps()).then(() => this.stamper_?.flush()), timeoutMs);
+    const left = await this.stamper_?.stats().then((x) => x.pending, () => 0) ?? 0;
+    if (left) this.warn(`${left} ${left === 1 ? "receipt is" : "receipts are"} not sent yet. ${this.folder() ? "They wait in trails/unsent, and the next run sends them." : "They are kept in memory, so they are lost if this program ends now."}`);
+  }
+  private async stamps(): Promise<void> { await within(Promise.all([this.trail_, ...this.late_.values()].map((t) => t?.flush())), 8_000); }
 
   private async go(j: Job): Promise<unknown> {
     let r: Reply;
@@ -336,9 +371,10 @@ export class Connection {
       if (!(e instanceof Unreachable)) throw e;
       this.report(e);
       const known = this.free.get(j.name), shut = this.shut.has("*") || this.shut.has(j.name);
-      if (!(j.o.blockIfUnsure ?? this.o.blockIfUnsure) && ((j.o.reads && !e.refused && !shut) || (!e.setup && known !== undefined && Date.now() - known < FREE_FOR_MS))) return this.run(null, j, j.ctx);
-      if (!e.setup) this.warn(`${j.name} was not run, because its rules could not be checked.`);
-      throw wrong(e.setup ? "not_set_up" : "unreachable");
+      if (!(j.o.blockIfUnsure ?? this.o.blockIfUnsure) && ((j.o.reads && !e.refused && !shut) || (!e.setup && known !== undefined && Date.now() - known < FREE_FOR_MS))) { if (e.setup) this.unsigned(j, true); return this.run(null, j, j.ctx); }
+      if (e.setup) { this.unsigned(j, false); throw wrong("not_set_up"); }
+      // Signed here and now. Its receipts go out once Cloud answers.
+      return this.refuse(j, wrong("unreachable"));
     }
     // On a host that sleeps, this visit may be the only chance to run them.
     // One that is running now may be what made this call, so it isn't waited for.
@@ -352,9 +388,10 @@ export class Connection {
       if (got) this.held.delete(a.id);
       if (got?.answer.do === "go") return this.run(a.id, j, j.ctx, got.by);
       if (got?.answer.do === "done") return this.refuse(j, wrong(doneAs(got.answer), a.id, got.answer));
-      if (got) return this.refuse(j, wrong(got.answer.why ?? "said_no", a.id), a.id);
+      if (got) return this.refuse(j, wrong(got.answer.why ?? "said_no", a.id), a.id, got.by ? { denied_by: got.by } : {});
       this.watch(a.until ?? Date.now());
-      return this.refuse(j, wrong("waiting", a.id, { again: a.again, mine: j.mine }));
+      // The id is signed too, so a report can join this request to its run.
+      return this.refuse(j, wrong("waiting", a.id, { again: a.again, mine: j.mine }), undefined, { approval_asked: a.id });
     }
     return this.refuse(j, wrong(a.why ?? "unreachable", j.id, { again: a.again }), j.id);
   }
@@ -373,20 +410,21 @@ export class Connection {
     if (why === "stopped") this.free.clear();
     else if (r.answer.do === "go" && r.ruled === false) this.free.set(j.name, Date.now()); else this.free.delete(j.name);
     if (r.answer.do !== "words") return r;
-    const box = j.data && !j.stays ? await seal(keys.box, j.id, j.name, { args: j.data, ...(j.ctx.length ? { ctx: true } : {}), ...(who === undefined ? {} : { who }), ...(gaps.length ? { gaps } : {}) }).catch(() => "") : "", wake = this.wakeUrl(), fits = box.length <= 100_000;
+    const box = j.data && !j.stays ? await seal(keys.box, j.id, j.name, { args: j.data, ...(j.ctx.length ? { ctx: true } : {}), ...(who === undefined ? {} : { who }), ...(j.asked ? { asked: j.asked } : {}), ...(gaps.length ? { gaps } : {}) }).catch(() => "") : "", wake = this.wakeUrl(), fits = box.length <= 100_000;
     if (!j.data && !j.mine) this.warn(`${j.name} gets something that is not plain data, so after a yes it can only run in the program that asked.`);
     if (!fits) this.warn(`a call to ${j.name} is too long to keep, so after a yes it can only run in the program that asked. Give the tool an id or a link in place of the whole text.`);
     if (this.seen.has(j.name) && who === undefined) this.warn(`${j.name} can see who is signed in, and the person who says yes can't. After a yes it can only run in the program that asked. Give the tool what it needs in its arguments, or say who it is for: { who: (args, context) => ... }.`);
     return this.post<Reply>({ ...body, words: wordsOf(j.args, this.title(j.name, j.o, j.args), who), ...(box && fits ? { box } : {}), ...(wake ? { wake } : {}) });
   }
 
-  private async run(id: string | null, j: Job, ctx: unknown[], by?: string): Promise<unknown> {
-    const key = {}, trail = await this.record((x) => x.call(key, j.name, asRecord(j), id && by ? { approved_by: by, approval: id } : {}));
+  /** `late`: an earlier run of the program asked for it. */
+  private async run(id: string | null, j: Job, ctx: unknown[], by?: string, late = false): Promise<unknown> {
+    const own = late && id ? id : undefined, key = {}, trail = await this.record((x) => x.call(key, j.name, asRecord(j), { ...askedIn(j), ...(id && by ? { approved_by: by, approval: id } : {}) }), own);
     const end = (ok: boolean, out: unknown) => {
       const line = this.lines ? this.lineOf(j) : null;
       const jobs: Promise<unknown>[] = [];
-      const res = trail ? this.record((x) => x.result(key, out ?? null, !ok)) : null;
-      if (res) jobs.push(res.then(() => this.stamps()));
+      const res = trail ? this.record((x) => x.result(key, out ?? null, !ok), own) : null;
+      if (res) jobs.push(res.then(() => this.stamps()).finally(() => { if (own) this.late_.delete(own); }));
       if (id) jobs.push(this.digests(trail, res).catch(() => ({})).then((d) => this.post({ op: "done", id, ok, ...(line ? { line } : {}), ...d })).catch(() => undefined));
       return this.later(Promise.all(jobs));
     };
@@ -404,10 +442,10 @@ export class Connection {
 
   /** Signs the refusal too, so the record shows what the agent tried. */
   /** `tell`: the call at Cloud that these receipts belong to. */
-  private async refuse(j: Job, e: NotDoneError, tell?: string): Promise<never> {
+  private async refuse(j: Job, e: NotDoneError, tell?: string, meta: Record<string, string> = {}): Promise<never> {
     this.note(j.name, e.code);
     const key = {}, line = tell && this.lines ? this.lineOf(j) : null;
-    const both = this.record(async (x) => [await x.call(key, j.name, asRecord(j)), await x.result(key, e.message, true)]), jobs: Promise<unknown>[] = [both.then(() => this.stamps())];
+    const both = this.record(async (x) => [await x.call(key, j.name, asRecord(j), { ...askedIn(j), ...meta }), await x.result(key, e.message, true)]), jobs: Promise<unknown>[] = [both.then(() => this.stamps())];
     if (tell) jobs.push(this.digests(both.then((r) => r?.[0]), both.then((r) => r?.[1])).then((d) => (line || d.receipts ? this.post({ op: "done", id: tell, ok: false, ...(line ? { line } : {}), ...d }) : undefined)).catch(() => undefined));
     await this.later(Promise.all(jobs));
     throw e;
@@ -416,10 +454,10 @@ export class Connection {
   /** What the receipts of a call will attest, so the dashboard can find them. Cloud hears how it went without them when signing takes long. */
   private async digests(asked: TrailRecord | null | Promise<TrailRecord | null | undefined>, done: Promise<TrailRecord | null | undefined> | null): Promise<{ receipts?: string[] }> {
     // The first record of a program makes the trail, so it is read after.
-    const got = done && await within(Promise.all([asked, done]), 2_000), t = this.trail_;
+    const got = done && await within(Promise.all([asked, done]), 2_000), t = this.stamper_;
     if (!t || !got?.[0] || !got[1]) return {};
     const { identity } = await this.setUp();
-    return { receipts: await Promise.all(got.map((r) => stampDigest(wireBytes(r!.envelope), t.stamper.blindDefault, identity.publicKey))) };
+    return { receipts: await Promise.all(got.map((r) => stampDigest(wireBytes(r!.envelope), t.blindDefault, identity.publicKey))) };
   }
 
   private async waitFor(id: string, j: Job, ms: number): Promise<Reply | null> {
@@ -459,6 +497,7 @@ export class Connection {
     let ran = 0;
     for (const c of todo) {
       let j = this.held.get(c.id);
+      const late = !j;
       if (!j) {
         if (!c.box) { this.warn(`a person approved ${c.tool}, but only the program that asked can run it.`); continue; }
         const b = await open(keys.box, c.id, c.tool, c.box).catch(() => undefined);
@@ -467,7 +506,7 @@ export class Connection {
         const now = this.tools_.get(c.tool), t = b.who === undefined ? (this.many.has(c.tool) ? undefined : now) : this.forWho.get(`${c.tool}\n${b.who}`) ?? (now && typeof now.o.who === "function" && this.whoOf(c.tool, now.o, b.args, []) === b.who ? now : undefined);
         if (!t) { this.warn(`a person approved ${c.tool}, but this program does not hold ${b.who === undefined ? "that tool" : "it for that person"}, so it did not run here.`); continue; }
         const gaps = b.gaps ?? [], args = b.args.map((x, i) => (gaps.includes(i) ? undefined : x)), amount = this.amountOf(c.tool, t.o, args);
-        j = { id: c.id, name: c.tool, o: t.o, args, data: b.args, gaps, ctx: b.ctx ? [{}] : [], run: (a) => t.fn(...a), stays: false, mine: false, ...(b.who === undefined ? {} : { who: b.who }), ...(amount === undefined ? {} : { amount }) };
+        j = { id: c.id, name: c.tool, o: t.o, args, data: b.args, gaps, ctx: b.ctx ? [{}] : [], run: (a) => t.fn(...a), stays: false, mine: false, ...(b.who === undefined ? {} : { who: b.who }), ...(typeof b.asked === "string" ? { asked: b.asked } : {}), ...(amount === undefined ? {} : { amount }) };
       } else { const now = this.amountOf(j.name, j.o, j.args); j = { ...j, amount: now }; }
       const token = this.takes.get(c.id)?.token ?? newId(); this.takes.set(c.id, { id: c.id, tool: c.tool, box: c.box, token });
       const got = await this.post<Reply>({ op: "look", id: c.id, take: token, amount: j.amount ?? null }).catch(() => null);
@@ -477,7 +516,7 @@ export class Connection {
       this.held.delete(c.id); ran++;
       const done: ApprovedCall = { tool: c.tool, args: j.args, ...(got.by ? { by: got.by } : {}) };
       try {
-        const out = await this.run(c.id, j, lateContext(j.ctx), got.by);
+        const out = await this.run(c.id, j, lateContext(j.ctx), got.by, late);
         if (streams(out)) { for await (const x of out) done.result = x; } else done.result = out;
       } catch (e) { done.error = e; this.warn(`${c.tool} was approved but failed: ${e instanceof Error ? e.message : String(e)}`); }
       try { await (j.o.after ?? this.o.after)?.(done); } catch (e) { this.warn(`"after" failed for ${c.tool}: ${e instanceof Error ? e.message : String(e)}`); }
@@ -544,40 +583,71 @@ export class Connection {
   }
 
   /** Signs into this program's record. A receipt that fails never stops the agent: the rules already said yes. */
-  private async record<T>(step: (t: Trail) => Promise<T>): Promise<T | null> {
+  private async record<T>(step: (t: Trail) => Promise<T>, own?: string): Promise<T | null> {
     if (this.o.receipts === false) return null;
     try {
-      const { apiKey, identity, name } = await this.setUp();
-      if (this.trail_ && this.trail_.trail.records.length > TRAIL_MAX) { const old = this.trail_; this.trail_ = undefined; void old.trail.seal().then(() => old.trail.flush()).catch(() => undefined); }
-      if (!this.trail_) {
-        const stamper = new Stamper({ apiUrl: this.o.apiUrl ?? this.env.VERNOT_API_URL ?? API, apiKey, signerPublicKey: identity.publicKey, mode: "background", store: memoryStampStore(), ...(this.o.fetch ? { fetch: this.o.fetch } : {}), onError: (_: unknown, reason: string) => this.warn(`a receipt was refused (${reason}).`) });
-        // The rules hold every call here, Stop included, though the trail does not ask again.
-        const note = stamper.noteCall.bind(stamper);
-        stamper.noteCall = () => note(true);
-        const save = this.o.save ?? this.toDisk(name);
-        const trail = new Trail(makeVernot({ identity, peers: [] }), {
-          // Stop was already checked with the rules.
-          stamper, stopCheck: false, ...(save ? { onRecord: async (r: TrailRecord) => { try { await save(r); } catch (e) { this.warn(`a signed record could not be saved (${(e as Error).message}).`); } } } : {}),
-          summary: (s) => {
-            const t = this.lines && s.name ? this.tools_.get(s.name) : undefined;
-            if (!t) return null;
-            const a = s.arguments as { positional?: unknown[] } | undefined, args = Array.isArray(a?.positional) ? a.positional : [a], line = this.lineOf({ name: s.name!, o: t.o, args, amount: this.amountOf(s.name!, t.o, args) });
-            return `${s.kind === "tool_call" ? "Asked for" : s.isError ? endOf(String(s.output)) : "Done"}: ${line}`;
-          },
-        });
-        this.trail_ = { trail, stamper };
-      }
-      return await step(this.trail_.trail);
+      const { apiKey, identity, name } = await this.setUp(), had = own ? this.late_.get(own) : undefined;
+      this.stamper_ ??= this.newStamper(apiKey, identity, name);
+      if (own) { const t = had ?? this.newTrail(identity, name, own); this.late_.set(own, t); return await step(t); }
+      if (this.trail_ && this.trail_.records.length > TRAIL_MAX) { const old = this.trail_; this.trail_ = undefined; void old.seal().then(() => old.flush()).catch(() => undefined); }
+      return await step(this.trail_ ??= this.newTrail(identity, name));
     } catch (e) { if (!(e instanceof Unreachable)) this.warn(`a call was not recorded (${(e as Error).message}).`); return null; }
   }
 
-  /** The trails folder, on a machine that keeps its files. */
-  private toDisk(name: string): ((r: TrailRecord) => void) | undefined {
-    if (this.place.hosted) return undefined;
+  private newTrail(identity: VernotIdentity, name: string, own?: string): Trail {
+    const save = this.o.save ?? this.toDisk(name, own);
+    return new Trail(makeVernot({ identity, peers: [] }), {
+      // Stop was already checked with the rules.
+      stamper: this.stamper_!, stopCheck: false, ...(this.o.redactable ? { redactable: true } : {}), ...(own ? { trailId: lateTrailId(own) } : {}), ...(save ? { onRecord: async (r: TrailRecord) => { try { await save(r); } catch (e) { this.warn(`a signed record could not be saved (${(e as Error).message}).`); } } } : {}),
+      // Beside the files it writes itself, so the report finds a receipt that came after an outage.
+      ...(save && save !== this.o.save ? { onLateReceipt: lateKeeper("trails/_") } : {}),
+      summary: (s) => {
+        const t = this.lines && s.name ? this.tools_.get(s.name) : undefined;
+        if (!t) return null;
+        const a = s.arguments as { positional?: unknown[] } | undefined, args = Array.isArray(a?.positional) ? a.positional : [a], line = this.lineOf({ name: s.name!, o: t.o, args, amount: this.amountOf(s.name!, t.o, args) });
+        return `${s.kind === "tool_call" ? "Asked for" : s.isError ? endOf(String(s.output)) : "Done"}: ${line}`;
+      },
+    });
+  }
+  private newStamper(apiKey: string, identity: VernotIdentity, name: string): Stamper {
+    const stamper = new Stamper({ apiUrl: this.o.apiUrl ?? this.env.VERNOT_API_URL ?? API, apiKey, signerPublicKey: identity.publicKey, mode: "background", store: this.unsent(apiKey, name) ?? memoryStampStore(), ...(this.o.fetch ? { fetch: this.o.fetch } : {}), onError: (_: unknown, reason: string) => this.warn(`a receipt was refused (${reason}).`) });
+    // The rules hold every call here, Stop included, though the trail does not ask again.
+    const note = stamper.noteCall.bind(stamper);
+    stamper.noteCall = () => note(true);
+    return stamper;
+  }
+
+  private folder_?: any;
+  /** Node's file functions when this machine keeps its files and the trails folder can be made. Git leaves the folder out. */
+  private folder(): any {
+    if (this.place.hosted || this.o.save) return undefined;
+    if (this.folder_) return this.folder_;
     try {
       const fs = nodeFs(); if (!fs) return undefined;
-      fs.mkdirSync("trails", { recursive: true });
-      const file = `trails/${name.replace(/[^\w.-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}-${newId().slice(0, 6).replace(/[^\w]/g, "0")}.jsonl`;
+      if (fs.mkdirSync("trails", { recursive: true })) fs.writeFileSync("trails/.gitignore", "*\n");
+      return this.folder_ = fs;
+    } catch { return undefined; }
+  }
+  /** Where receipts wait until they are sent, for one agent in Live or in Test. */
+  private unsent(apiKey: string, name: string): ReturnType<typeof fileStampStore> | undefined {
+    if (!this.folder()) return undefined;
+    try { return fileStampStore(`trails/unsent/${/^vn_test_/.test(apiKey) ? "test" : "live"}-${safe(name)}`); } catch { return undefined; }
+  }
+  /** Without a key nothing can be signed. What was tried is noted, so there is no silent gap. */
+  private unsigned(j: Job, ran: boolean): void {
+    if (this.o.receipts === false) return;
+    try {
+      const fs = this.folder(); if (!fs) return;
+      fs.appendFileSync(NO_KEY_FILE, JSON.stringify({ at: new Date().toISOString(), tool: j.name, ran, ...(this.o.redactable ? {} : { arguments: asRecord(j) }), ...askedIn(j), note: "Not signed: this program had no working key." }) + "\n", { mode: 0o600 });
+      this.warn(`without a key nothing can be signed. What the agent tried is noted in ${NO_KEY_FILE}.`);
+    } catch { /* a disk that keeps nothing */ }
+  }
+
+  /** The trails folder, on a machine that keeps its files. */
+  private toDisk(name: string, own?: string): ((r: TrailRecord) => void) | undefined {
+    try {
+      const fs = this.folder(); if (!fs) return undefined;
+      const file = `trails/${safe(name)}-${new Date().toISOString().slice(0, 10)}-${own ? "approved-" : ""}${newId().slice(0, 6).replace(/[^\w]/g, "0")}.jsonl`;
       return (r) => fs.appendFileSync(file, JSON.stringify(r) + "\n");
     } catch { return undefined; }
   }

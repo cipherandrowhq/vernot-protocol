@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Seen-set bounds (spec 11.2): timed sweep of expired pairs and a per-key cap."""
+import pytest
+
 from vernot.verify import ReplayGuard
 
 T0 = 1796551200000
@@ -27,3 +29,12 @@ def test_per_key_cap():
     assert g.check(A, "1", t[0]) == "replay"
     t[0] += 120_000
     assert g.check(A, "4", t[0]) is None
+
+
+def test_a_window_above_5_minutes_warns_that_it_is_in_memory():
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        ReplayGuard()
+    with pytest.warns(RuntimeWarning, match="survive a restart"):
+        ReplayGuard(window_ms=300_001)

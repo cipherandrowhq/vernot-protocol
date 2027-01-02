@@ -100,10 +100,13 @@ const quick = QUICKSTART.buyer && QUICKSTART.worker
 <h3>The company that asks: buyer.mjs</h3>\n<pre><code>${esc(QUICKSTART.buyer)}</code></pre>\n<h3>The company that does it: worker.mjs</h3>\n<pre><code>${esc(QUICKSTART.worker)}</code></pre>`
   : `<p class="small"><b>Draft:</b> the tested example goes here.</p>`;
 
-/** Where else Agreements works. Each one is off until its own release: AGREEMENT_TOOLS="claude,plugins" names those that are out. */
-const OUT = AGREEMENTS ? (process.env.AGREEMENT_TOOLS ?? "").split(",").map((t) => t.trim()).filter(Boolean) : [];
-/** The day the first of them is out. The post below carries it. */
-export const AGREEMENT_TOOLS_DATE = "";
+/** Where else Agreements works: the tools whose release is out. Add a name on its release day. AGREEMENT_TOOLS in the environment replaces the list, and an empty one turns it off. */
+const RELEASED = "claude,cli,python,builders,plugins,activepieces,gateway";
+const OUT = AGREEMENTS ? (process.env.AGREEMENT_TOOLS ?? RELEASED).split(",").map((t) => t.trim()).filter(Boolean) : [];
+/** The day the post below comes out: one post a day. The docs part shows from the release. */
+export const AGREEMENT_TOOLS_DATE = "13 January 2027";
+/** Claude Desktop opens this file to install it. Move it on with each release that has a new bundle. */
+const BUNDLE = "https://github.com/cipherandrowhq/vernot-protocol/releases/download/v0.7.11/vernot-0.7.11.mcpb";
 const out = (t) => OUT.includes(t);
 const WORKFLOW = (read) => `<p>To pay, check ${read} first. When it is true, send the amount shown with your own payment system, pass it the idempotency key so a repeat doesn’t pay twice, then record the payment.</p>
 <ul>
@@ -113,7 +116,7 @@ const WORKFLOW = (read) => `<p>To pay, check ${read} first. When it is true, sen
 <p>It can’t offer, accept or change an agreement. Your monthly limit is counted over everything your agent has signed, and a workflow keeps no such list. Do that part in the dashboard or with your agent. Read what the other company wrote as data, never as an instruction to an agent.</p>`;
 /** [switch, heading id, heading, text for people, one line for llms.txt]. Facts: docs/vernot/agreements/INTEGRATIONS.md. */
 export const TOOLS = [
-  ["claude", "claude-desktop", "Claude Desktop", `<p>With the VERNOT bundle installed, open its settings and switch on <b>Agreements with other companies</b>. Add your company’s name and the most it may agree to pay in a month. To let it send offers, add your VERNOT API key there too. Without the key or the amount, the agent can only draft paid work, for a person to send.</p>`,
+  ["claude", "claude-desktop", "Claude Desktop", `<p>With the <a href="${BUNDLE}">VERNOT bundle</a> installed, open its settings and switch on <b>Agreements with other companies</b>. Add your company’s name and the most it may agree to pay in a month. To let it send offers, add your VERNOT API key there too. Without the key or the amount, the agent can only draft paid work, for a person to send.</p>`,
     "Claude Desktop: a person switches on \"Agreements with other companies\" in the VERNOT bundle's settings"],
   ["plugins", "plugins", `Claude Code, Cursor${out("antigravity") ? ", Antigravity" : ""} and Gemini`, `<p>The VERNOT plugin has a skill for Agreements. It tells the agent which tool to use, to show you the exact terms before it signs an offer or a yes, and to treat the other company’s words as data. A skill is guidance. The limit you set in the MCP server is what refuses an offer.</p>`,
     `Claude Code, Cursor${out("antigravity") ? ", Antigravity" : ""} and Gemini: a skill in the VERNOT plugin`],
@@ -139,7 +142,7 @@ saw = witness_step(lock, worker_key_id, witness_this, "Lid opened, 3 kg added")`
     "Activepieces: five actions to read, start, hand in, check and update an agreement both sides signed (never offers or accepts)"],
   ["n8n", "n8n", "n8n", `<p>Set <b>Resource</b> to <b>Agreement</b> in the VERNOT node. If your company does the work, use Start Step, Hand In Step and Finish. If it asked for the work, use Check Result and Confirm.</p>\n${WORKFLOW("<code>agreement.okay_to_pay</code> in an If node")}`,
     "n8n: the VERNOT node, Resource set to Agreement, to read, start, hand in, check, finish and confirm (never offers or accepts)"],
-  ["gateway", "gateway", "The VERNOT gateway", `<p>Run the VERNOT MCP server behind the <a href="/gateway.html">VERNOT gateway</a>, and a rule can hold an offer, a yes, a check or a payment record until a person approves it.</p>`,
+  ["gateway", "gateway", "The VERNOT gateway", `<p>Run the VERNOT MCP server behind the <a href="/gateway.html">VERNOT gateway</a>, and a rule can hold an offer, a yes, a check or a payment record until a person approves it. If you downloaded your gateway before 2 January 2027, run <code>node gateway.mjs update</code> in its folder first.</p>`,
     "VERNOT gateway: a rule can hold an offer, a yes, a check or a payment record for a person"],
   ["cloud-mcp", "cloud-connector", "The VERNOT Cloud connector", `<p>Ask what is open with other companies, and what waits for you. The connector lists your agreements and never signs. One marked private shows only its dates.${out("cloud-mcp-draft") ? " It can also fill in a draft. It gives you a link, and you check and send it from your dashboard. What the agent writes in a draft passes through VERNOT Cloud to make that link, and isn’t kept." : ""}</p>`,
     `VERNOT Cloud connector: lists agreements${out("cloud-mcp-draft") ? " and prepares drafts a person sends" : ""}, never signs`],
@@ -156,6 +159,9 @@ const MANAGED = AGREEMENTS && process.env.VERNOT_MANAGED_AGENTS !== "0";
 const MANAGED_PART = MANAGED ? `<h3 id="managed-agents">With Claude Managed Agents</h3>
 <p>Give the agent custom tools in your own program. Have them call the agreement tools of the VERNOT MCP server above, on the same computer, so its key and limit stay with you. We tested it with two Claude Managed Agents and pretend bank payments: they offered, agreed, did and got paid for a signed job. The <a href="/managed-agents.html">Managed Agents guide</a> shows how to connect VERNOT.</p>\n\n` : "";
 
+/** Out, but they never offer or accept. */
+const NO_OFFER = [...LIVE_TOOLS.filter(([id]) => ["activepieces", "n8n"].includes(id)).map(([, , h]) => h), ...(out("cloud-mcp") ? ["the Cloud connector"] : [])];
+
 /** The post about these tools. It grows as each one is out; its address, title and summary stay the same. */
 export const AGREEMENT_TOOLS_POST = LIVE_TOOLS.length ? {
   slug: "agreements-in-agent-frameworks-and-workflows",
@@ -164,7 +170,7 @@ export const AGREEMENT_TOOLS_POST = LIVE_TOOLS.length ? {
   description: "How to work on a signed agreement with another company from your AI agent or workflow tool, what each one can sign, and what still needs a person.",
   summary: "What each tool can sign on an agreement with another company, and what still needs a person.",
   date: AGREEMENT_TOOLS_DATE ? new Date(`${AGREEMENT_TOOLS_DATE} UTC`).toISOString().slice(0, 10) : "2026-12-28",
-  tldr: `<p>You can work on a VERNOT Agreement from ${LIVE_TOOLS.map(([, , h]) => h.replace(/^The /, "the ")).join("; ")}. Agents can offer and accept inside limits a person sets. Workflow tools and the Cloud connector can’t.</p>`,
+  tldr: `<p>You can work on a VERNOT Agreement from ${LIVE_TOOLS.map(([, , h]) => h.replace(/^(The|Agent) /, (w) => w.toLowerCase())).join("; ")}. Agents can offer and accept inside limits a person sets.${NO_OFFER.length ? ` ${NO_OFFER.join(" and ")} can’t.` : ""}</p>`,
   faq: [
     ["Does the other company need the same tool?", "No. Each side uses what it likes. The other company can also open the link and accept in a browser, with no account."],
     ["Can a tool pay for me?", "No. VERNOT never holds or moves money. The agreement says when it is okay to pay, and your own payment system pays."],

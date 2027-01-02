@@ -26,6 +26,8 @@ import { AgentStoppedError, StopUnknownError, ToolRefusedError } from "./toolRef
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
+/** The trail of an approved call that ran in a later start of the program. The name lets a report find it beside the request. */
+export const lateTrailId = (approval: string): string => `approved_${approval}`;
 export type StampMode = "best_effort" | "required" | "ends";
 /** task_result is used only for the closing record that seal() signs. */
 export type TrailKind = "tool_call" | "tool_result" | "handoff" | "agent_output" | "task_result" | "approval_granted" | "approval_denied";
@@ -69,6 +71,8 @@ export interface TrailOptions {
   onSigned?: (rec: TrailRecord) => void | Promise<void>;
   /** Called with each record once it is final (signed, and stamped if a stamper is set). */
   onRecord?: (rec: TrailRecord) => void | Promise<void>;
+  /** Called with the stamp id and receipt of a record that was final before its receipt came, also one of an earlier run whose queue was saved. For a file, see TrailFile.late. */
+  onLateReceipt?: (stampId: string, receipt: unknown) => void;
   trailId?: string;
   /**
    * Sign SHA-256 digests of arguments and outputs instead of the values, and keep the values
@@ -88,6 +92,11 @@ export interface TrailOptions {
    * numbers and personal details. A longer line is cut at 200 characters.
    */
   summary?: (step: TrailStep) => string | null | undefined;
+  /**
+   * Which person or program asked the agent, such as the signed in user's email, or a function that returns it for each call.
+   * Signed beside each tool call in your own record, and not sent to VERNOT. It is what your program says, so take it from your own sign in.
+   */
+  askedBy?: string | (() => unknown);
   /**
    * A spending limit (spendLimit). A call over it is signed, then a refusal is signed as its result, and `call` throws
    * SpendLimitError, so the framework never runs the tool.
@@ -251,6 +260,7 @@ export class Trail {
     this.trailId = opts.trailId ?? freshId("trail");
     this.stampMode = opts.stamp ?? "best_effort";
     this.stamper = opts.stamper;
+    if (opts.onLateReceipt) opts.stamper?.tellLate?.(opts.onLateReceipt, opts.onLateReceipt);
     this.reference = opts.reference;
     this.limit = opts.limit;
     if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
@@ -362,7 +372,7 @@ export class Trail {
     this.denied.delete(key);
     this.stamper?.noteCall?.(Boolean(this.stop) && this.stampMode !== "ends" && (!opts.observed || this.waits.has(String(name))));
     const asked = opts.observed ? undefined : this.askStop(String(name));
-    const signed = this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
+    const signed = this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], { ...this.asked(), ...meta }, vid);
     this.signing.set(key, this.lastCall = signed.catch(() => undefined));
     let rec: TrailRecord | undefined;
     try {
@@ -378,6 +388,10 @@ export class Trail {
       if (e instanceof ToolRefusedError) await this.refuse(key, e, meta, rec);
       throw e;
     }
+  }
+
+  private asked(): Record<string, string> {
+    try { const x = this.opts.askedBy, who = typeof x === "function" ? x() : x, s = who === undefined || who === null ? null : cleanSummary(String(who)); return s ? { asked_by: s } : {}; } catch { return {}; }
   }
 
   /** @internal The result of a call in `reported`, also when an earlier try to sign it failed. */

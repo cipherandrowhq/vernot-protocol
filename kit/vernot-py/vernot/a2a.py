@@ -20,7 +20,7 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 from .bindings import (
     META_KEY, SIGN_EXT_HEADER, VERNOT_SIGN_EXT, a2a_artifact_to_vernot, a2a_message_to_vernot, bind_a2a_artifact, bind_a2a_message, refusal,
 )
-from .delegation import DelegationPolicy, check_policy
+from .delegation import DelegationPolicy, check_policy_async
 from .message import iso_ms
 from .sdk import Vernot, fresh_id
 
@@ -146,6 +146,29 @@ def task_ids_of(result: Any) -> list[str]:
     return ids
 
 
+def _starts_like_json(s: str) -> bool:
+    """An object or array comes first, after any spaces and comments (a JSON5 or YAML reader skips those)."""
+    i = 0
+    while i < len(s):
+        end = "\n" if s[i] == "#" or s.startswith("//", i) else "*/" if s.startswith("/*", i) else ""
+        if end:
+            at = s.find(end, i + 2 if end == "*/" else i)
+            if at < 0:
+                return False
+            i = at + len(end)
+        elif s[i].isspace() or s[i] in "\0\ufeff\ufffd":
+            i += 1
+        else:
+            return s[i] in "{["
+    return False
+
+
+def _envelope(x: dict) -> Any:
+    """The signed envelope of a message or artifact; None when its metadata is missing or not an object."""
+    meta = x.get("metadata")
+    return meta.get(META_KEY) if _is_obj(meta) else None
+
+
 def _is_send(x: Any) -> bool:
     return _is_obj(x) and isinstance(x.get("method"), str) and x["method"] in SEND_METHODS | STREAM_METHODS
 
@@ -186,7 +209,7 @@ def _block_data(block: str) -> Optional[tuple[Any, list[str]]]:
         return None
     try:
         j = json.loads("\n".join(data))
-    except ValueError:
+    except (ValueError, RecursionError):
         j = None
     return j, [ln for ln in lines if not ln.startswith("data:")]
 
@@ -252,7 +275,7 @@ class _SseSigner:
 def _parse_read(body: bytes) -> Optional[dict]:
     try:
         req = json.loads(body) if body else None
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     return req if _is_obj(req) and req.get("method") in TASK_READ_METHODS else None
 
@@ -260,7 +283,7 @@ def _parse_read(body: bytes) -> Optional[dict]:
 def _parse_req(body: bytes) -> Optional[dict]:
     try:
         req = json.loads(body) if body else None
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     if not _is_obj(req) or (req.get("method") not in SEND_METHODS | STREAM_METHODS) or not _is_obj((req.get("params") or {}).get("message")):
         return None
@@ -325,7 +348,7 @@ class ClientSigner:
             return signed
 
         def msg(m: dict, task_id: Optional[str] = None) -> dict:
-            env = (m.get("metadata") or {}).get(META_KEY)
+            env = _envelope(m)
             if env is None:
                 if require:
                     raise Refused("signature_required")
@@ -340,7 +363,7 @@ class ClientSigner:
             return {**m, "parts": b}
 
         def art(a: dict, task_id: str, flags: Optional[dict]) -> dict:
-            env = (a.get("metadata") or {}).get(META_KEY)
+            env = _envelope(a)
             if env is None:
                 if require:
                     raise Refused("signature_required")
@@ -430,7 +453,7 @@ try:
             await res.aclose()
             try:
                 body_j = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):
                 body_j = None
             out, _ = check(body_j) if body_j is not None else (refusal(req.get("id"), "signature_required" if self.signer.v.require_signed else "invalid_message"), True)
             return httpx.Response(res.status_code, json=out)
@@ -508,7 +531,10 @@ class VernotA2AMiddleware:
         try:
             parsed = json.loads(body)
             judged = json.dumps(parsed).encode("utf-8")
-        except ValueError:  # includes an empty body
+        except (ValueError, RecursionError):  # includes an empty body
+            # Starts like JSON but can't be read here: a more lenient reader in the agent could find a send in it.
+            if self.v.require_signed and _starts_like_json(body.decode("utf-8", "replace")):
+                return await reply_json(refusal(None, "invalid_message"))
             return await self.app(self._scope(scope), replay_body(body), send)  # not JSON: cannot be a send
         require = self.v.require_signed
         # A batch is never signed as a whole, so a send inside one is refused.
@@ -516,10 +542,11 @@ class VernotA2AMiddleware:
             return await reply_json(refusal(None, "signature_required"))
         req = parsed if _is_obj(parsed) else None
         method = req.get("method") if req else None
+        method = method if isinstance(method, str) else None
         if req is not None and method in TASK_READ_METHODS:
             def owner_of(tid: Optional[str]) -> Any:
                 return self.tasks.get(tid) if tid else None
-            return await self._signed(self._scope(scope), replay_body(judged), send, owner_of, method in _RESUBSCRIBE, fresh=True)
+            return await self._signed(self._scope(scope), replay_body(judged), send, owner_of, method in _RESUBSCRIBE, fresh=True, rpc_id=req.get("id"))
         # Other methods pass, as the JSON that was judged here.
         if req is None or not _is_send(req):
             return await self.app(self._scope(scope), replay_body(judged), send)
@@ -529,7 +556,7 @@ class VernotA2AMiddleware:
                 return await reply_json(refusal(req.get("id"), "signature_required"))
             return await self.app(self._scope(scope), replay_body(judged), send)
         m = params["message"]
-        env = (m.get("metadata") or {}).get(META_KEY)
+        env = _envelope(m)
         if env is None:
             if require:
                 return await reply_json(refusal(req.get("id"), "signature_required"))
@@ -541,8 +568,8 @@ class VernotA2AMiddleware:
         if not ok:
             return await reply_json(refusal(req.get("id"), parts))
         if self.check_delegation is not None:
-            why = check_policy(self.check_delegation, r.msg, r.key_id, f"a2a:{r.msg['type']}", {"parts": parts},
-                               self.v.identity.key_id, self.v.resolver, self.v.now_ms())
+            why = await check_policy_async(self.check_delegation, r.msg, r.key_id, f"a2a:{r.msg['type']}", {"parts": parts},
+                                           self.v.identity.key_id, self.v.resolver, self.v.now_ms())
             if why:
                 return await reply_json(refusal(req.get("id"), why))
         # The agent acts on the signed parts.
@@ -551,10 +578,11 @@ class VernotA2AMiddleware:
 
         def seen(tid: str) -> None:
             self.tasks.set(tid, owner)
-        await self._signed(self._scope(scope, r), replay_body(new_body), send, lambda _tid: owner, req["method"] in STREAM_METHODS, seen)
+        await self._signed(self._scope(scope, r), replay_body(new_body), send, lambda _tid: owner, req["method"] in STREAM_METHODS, seen,
+                           rpc_id=req.get("id"))
 
     async def _signed(self, scope: dict, receive: Callable, send: Callable, owner_of: Callable[[Optional[str]], Any], streaming: bool,
-                      seen: Optional[Callable[[str], None]] = None, fresh: bool = False) -> None:
+                      seen: Optional[Callable[[str], None]] = None, fresh: bool = False, rpc_id: Any = None) -> None:
         """Runs the app and signs each message and artifact of its reply to the item's owner (caller, in_reply_to).
         An item with no owner is left unsigned. `fresh`: sign messages under a new VERNOT id (task reads)."""
         seq = [0]
@@ -624,6 +652,8 @@ class VernotA2AMiddleware:
             start = state["start"]
             try:
                 data = json.dumps(sign_body(json.loads(raw))).encode("utf-8")
+            except RecursionError:  # nested too deep to read or sign: say so, never send it unsigned
+                data = json.dumps(refusal(rpc_id, "invalid_message")).encode("utf-8")
             except ValueError:
                 data = raw
             headers = [(k, v) for k, v in start.get("headers", []) if k.lower() != b"content-length"]

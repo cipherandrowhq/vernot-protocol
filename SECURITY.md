@@ -42,6 +42,9 @@ Bugs in the spec itself count too.
 These are limits of the design, not bugs:
 
 - A stolen key. Keep keys in a secret store and revoke on any doubt.
+- A restart of a receiver that keeps its records only in memory. A message can
+  pass again inside the freshness window (5 minutes by default, 24 hours at
+  most), and `once` and `budget` limits start over. Use stores that survive.
 - A false message. A signature proves who signed, not that the content is true.
 - Attachments that are not listed. Only files whose SHA-256 is in the signed
   `metadata.attachments` are covered.

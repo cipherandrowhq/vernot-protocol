@@ -187,6 +187,9 @@ class ReplayGuard:
         self.per_key_cap = per_key_cap  # unexpired pairs one sender key may hold (spec 11.2)
         if window_ms > self.MAX_WINDOW_MS or max_window_ms < window_ms or max_window_ms > self.MAX_WINDOW_MS:
             raise ValueError("ReplayGuard: window must be at most 24 hours")
+        if window_ms > 300_000:
+            warnings.warn("ReplayGuard: a window above 5 minutes needs a seen-set that can survive a restart (VERNOT spec 11.2). "
+                          "This one is in memory, so a restart forgets which messages were accepted.", RuntimeWarning, stacklevel=2)
         self.window_ms, self.max_skew_ms, self.verifier_skew_ms, self.max_window_ms = window_ms, max_skew_ms, verifier_skew_ms, max_window_ms
         self._now = now or (lambda: int(time.time() * 1000))
         self._seen: dict[str, int] = {}

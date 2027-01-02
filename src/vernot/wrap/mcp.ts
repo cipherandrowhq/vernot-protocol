@@ -20,6 +20,7 @@ import {
 } from "../mcpEnvelope";
 import { vernot, freshId, type VernotConfig, type Vernot } from "../sdk";
 import { checkMessageDelegation, type DelegationPolicy } from "../delegation";
+import { checkGrantStatusSetting } from "../grantStatusDefault";
 
 /** The subset of the MCP SDK Transport interface the wrapper needs. */
 export interface McpTransport {
@@ -81,6 +82,7 @@ export class VernotMcpTransport implements McpTransport {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(readonly inner: McpTransport, readonly opts: McpVernotOptions) {
+    checkGrantStatusSetting(opts.checkDelegation?.grantStatus);
     this.v = vernot(opts);
     inner.onclose = () => this.onclose?.();
     inner.onerror = (e) => this.onerror?.(e);

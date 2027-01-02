@@ -375,6 +375,14 @@ pre.x-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),rgb(0
 /* delegation: each box may do less than the one before it */
 .gwc .gwf-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}.gwc .gwf-box{position:relative;align-content:center;gap:4px;min-height:84px;font-size:14px}.gwc .gwf-box b{font-size:15px;font-weight:600}.gwc .gwf-box+.gwf-box::before{content:"";position:absolute;inset-inline-end:100%;top:50%;width:28px;border-top:1.5px solid color-mix(in srgb,var(--ink) 40%,var(--rule))}.gwc .gwf-box.on b{color:#ffb4a2}
 @media (max-width:600px){.gwc .gwf-row{grid-template-columns:minmax(0,1fr);gap:18px}.gwc .gwf-box{min-height:64px}.gwc .gwf-box+.gwf-box::before{inset-inline-end:auto;inset-inline-start:50%;top:-19px;width:0;height:18px;border-top:0;border-inline-start:1.5px solid color-mix(in srgb,var(--ink) 40%,var(--rule))}}
+/* state diagrams: drawing beside its numbered list, stacked on a phone */
+.sd{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:8px 36px;align-items:start;margin:12px 0 36px;font:400 15px/1.45 "Geist",system-ui,sans-serif}
+.sd svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}.sd text{font:500 15px "Geist",system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.sd .st{fill:var(--bg);stroke:color-mix(in srgb,var(--ink) 45%,var(--rule));stroke-width:1.25}.sd .end{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.sd .gr{fill:none;stroke:color-mix(in srgb,var(--ink) 35%,var(--rule));stroke-dasharray:5 5}.sd .ln{fill:none;stroke:color-mix(in srgb,var(--ink) 55%,var(--rule));stroke-width:1.5}.sd .ds{stroke-dasharray:5 4}.sd marker path{fill:color-mix(in srgb,var(--ink) 55%,var(--rule))}.sd .dt{fill:var(--ink)}
+.sd .tg{fill:var(--bg);stroke:var(--accent-ink);stroke-width:1}.sd .tt{font-size:13.5px;font-weight:600;fill:var(--accent-ink)}
+.sd dl{margin:0}.sd dl div{display:grid;grid-template-columns:34px minmax(0,1fr);padding:7px 0;border-top:1px solid var(--rule)}.sd dl div:first-child{border-top:0}.sd dt{font-weight:600;color:var(--accent-ink)}.sd dd{margin:0}
+@media (max-width:1100px){.sd{grid-template-columns:minmax(0,1fr)}.sd svg{max-width:440px;margin:0 auto}}
 /* blog index: start here cards, topic links, then one ruled row per topic */
 .blog-start-h{margin:36px 0 14px;font-size:20px}
 .blog-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}

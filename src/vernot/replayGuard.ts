@@ -68,8 +68,15 @@ export class MemoryReplayStore implements ReplayStore {
   }
 }
 
+/** Senders (key id) whose accepted messages were signed ahead of this clock, and up to when. */
+export interface AheadLog {
+  loaded?: ReadonlyMap<string, number>;
+  /** Return false when it could not be kept: the message still passes, and the next one tries again. */
+  save(keyId: string, untilMs: number): void | boolean | Promise<void | boolean>;
+}
+
 export interface ReplayGuardOptions {
-  /** How old a message may be. Default 5 minutes. */
+  /** How old a message may be. Default 5 minutes. Above that, spec 11.2 needs a `store` that survives a restart. */
   windowMs?: number;
   /** How far in the future a timestamp may be (clock skew). Default 30 s. */
   maxSkewMs?: number;
@@ -91,10 +98,19 @@ export interface ReplayGuardOptions {
    * otherwise pass again inside its window. The gateway does this for its default guard.
    */
   notBeforeMs?: number;
+  /**
+   * Goes with notBeforeMs. A message from a sender whose clock runs ahead can carry a time later than
+   * the next start, so notBeforeMs alone would let it pass again. `save` is called before such a message
+   * is accepted (at most once a second per sender) and must keep the time somewhere that survives a
+   * restart. Give what was kept back as `loaded`: that sender's messages from before it are stale.
+   * If `save` throws, the message is refused with `unavailable`.
+   */
+  aheadLog?: AheadLog;
   store?: ReplayStore;
   now?: () => number;
 }
 
+const DEFAULT_WINDOW_MS = 5 * 60_000;
 /** Spec 15.6: the window W is at most 24 hours. */
 export const MAX_WINDOW_MS = 24 * 3600_000;
 
@@ -110,10 +126,13 @@ export class ReplayGuard {
   /** Latest time this guard has seen or stored; a clock step back past it by more than K refuses all. */
   private latestMs = -Infinity;
   private store: ReplayStore;
+  private aheadLog?: AheadLog;
+  private aheadSaved = new Map<string, number>();
+  private aheadQueue: Promise<unknown> = Promise.resolve();
   private now: () => number;
 
   constructor(opts: ReplayGuardOptions = {}) {
-    this.windowMs = opts.windowMs ?? 5 * 60_000;
+    this.windowMs = opts.windowMs ?? DEFAULT_WINDOW_MS;
     if (this.windowMs > MAX_WINDOW_MS) throw new RangeError("ReplayGuard window may not exceed 24 hours");
     this.maxSkewMs = opts.maxSkewMs ?? 30_000;
     this.verifierSkewMs = opts.verifierSkewMs ?? 30_000;
@@ -127,6 +146,10 @@ export class ReplayGuard {
     const notBefore = opts.notBeforeMs ?? -Infinity;
     this.staleBeforeMs = Math.max(r ? r.atMs - r.previousMaxWindowMs : -Infinity, notBefore);
     this.store = opts.store ?? new MemoryReplayStore();
+    this.aheadLog = opts.aheadLog;
+    if (this.windowMs > DEFAULT_WINDOW_MS && this.store instanceof MemoryReplayStore) {
+      console.warn("ReplayGuard: a window above 5 minutes needs a store that survives a restart (VERNOT spec 11.2). This one is in memory, so a restart forgets which messages were accepted.");
+    }
   }
 
   /** Call only after the signature has verified, with signed values. */
@@ -137,8 +160,11 @@ export class ReplayGuard {
     // the latest time stored, or pairs dropped under the later clock could be accepted again.
     if (now < this.latestMs - this.maxSkewMs) return { ok: false, reason: "stale" };
     if (now >= this.latestMs) this.latestMs = now;
-    if (timestampMs < now - this.windowMs || timestampMs < this.staleBeforeMs) return { ok: false, reason: "stale" };
+    if (timestampMs < now - this.windowMs || timestampMs < this.staleBeforeMs || timestampMs < (this.aheadLog?.loaded?.get(keyId) ?? -Infinity)) return { ok: false, reason: "stale" };
     if (timestampMs > now + this.maxSkewMs) return { ok: false, reason: "future" };
+    if (this.aheadLog && timestampMs > now) {
+      try { await this.saveAhead(this.aheadLog, keyId, timestampMs, now); } catch { return { ok: false, reason: "unavailable" }; }
+    }
     // Keep the pair for Wmax, not this channel's W: a pair dropped after a 5-minute channel's W
     // would otherwise pass again on a 24-hour channel sharing the store. verifierSkewMs covers
     // verifiers whose clocks lag the evicting caller's.
@@ -152,5 +178,21 @@ export class ReplayGuard {
     const fresh = added;
     if (fresh && timestampMs > this.latestMs) this.latestMs = timestampMs;
     return fresh ? { ok: true } : { ok: false, reason: "replay" };
+  }
+
+  /** One save at a time, so a sender's saved time never goes back. */
+  private saveAhead(log: AheadLog, keyId: string, timestampMs: number, now: number): Promise<void> {
+    const saved = () => timestampMs < (this.aheadSaved.get(keyId) ?? -Infinity);
+    if (saved()) return Promise.resolve();
+    const run = this.aheadQueue.then(async () => {
+      if (saved()) return;
+      // The next whole second, always later than the message, so a busy sender costs one save a second.
+      const until = (Math.floor(timestampMs / 1000) + 1) * 1000;
+      if (await log.save(keyId, until) === false) return;
+      if (this.aheadSaved.size >= 1000) for (const [k, t] of this.aheadSaved) if (t <= now) this.aheadSaved.delete(k);
+      this.aheadSaved.set(keyId, until);
+    });
+    this.aheadQueue = run.catch(() => {});
+    return run;
   }
 }

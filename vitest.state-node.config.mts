@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ["src/vernot/__tests__/*.node-test.ts"],
     environment: "node",
+    setupFiles: ["./scripts/test-no-grant-status.ts"],
     testTimeout: 30_000,
   },
 });

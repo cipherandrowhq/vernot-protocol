@@ -35,7 +35,8 @@ const id = (n: number): Id => {
 const ME = id(1), ROOT = id(2), SUBS = Array.from({ length: 9 }, (_, i) => id(10 + i)), REGISTRY = id(40);
 const XW_SEED = new Uint8Array(32).fill(7);
 const XW = ml_kem768_x25519.keygen(XW_SEED);
-const sign = (who: Id, bytes: Uint8Array, context: Uint8Array) => ml_dsa44.sign(bytes, who.sk, { context });
+/** No randomness in the signature, so a seed gives the same run again. */
+const sign = (who: Id, bytes: Uint8Array, context: Uint8Array) => ml_dsa44.sign(bytes, who.sk, { context, extraEntropy: false });
 const keyOf = (k: Id, extra: object = {}) => ({ key_id: k.kid, public_key_b64: b64(k.pk), algorithm: "ML-DSA-44", ...extra });
 
 // ─── Awkward values ─────────────────────────────────────────────────────────
@@ -264,14 +265,16 @@ const notAChain: fc.Arbitrary<Request> = fc.oneof(
 const delegation = fc.oneof({ weight: 5, arbitrary: chain }, { weight: 1, arbitrary: notAChain });
 
 /** What both JSON readers take: the two sides of these checks get an object, not text. */
-const readable = (t: string) => { try { JSON.parse(t); return !t.includes("NaN"); } catch { return false; } };
+const readable = (t: string) => { try { JSON.parse(t); return true; } catch { return false; } };
+/** An edit that is still JSON, else the text as it was. Not a filter: that retries, and may never end. */
+export const readableEdit = (text: string) => textEdit(text).map((t) => (readable(t) ? t : text));
 /** An object signed by `who` as it is, its JSON text then changed or not. */
 const signed = (who: Id, o: object, context: Uint8Array, doEdit: boolean): fc.Arbitrary<string> => {
   const body = render(o);
   let bytes: Uint8Array;
   try { bytes = te.encode(jcs(JSON.parse(body))); } catch { bytes = te.encode(body); }
   const text = `${body.slice(0, -1)},"sig":"${b64url(sign(who, bytes, context))}"}`;
-  return doEdit ? textEdit(text).filter(readable) : fc.constant(text);
+  return doEdit ? readableEdit(text) : fc.constant(text);
 };
 
 /** A person's approval of one action (spec 12.10), signed by the approver's own key. */
@@ -308,7 +311,7 @@ const statusRead: fc.Arbitrary<Request> = fc.tuple(statusBody, fc.oneof({ weight
     let bytes: Uint8Array;
     try { bytes = te.encode(jcs(JSON.parse(body))); } catch { bytes = te.encode(body); }
     const text = `${body.slice(0, -1)},"signature":"${b64url(sign(REGISTRY, bytes, GRANT_STATUS_CONTEXT))}"}`;
-    return (doEdit ? textEdit(text).filter(readable) : fc.constant(text)).map((answer_text) => ({ op: "grant_status.read", input: { answer_text, registry_pk_b64: rpk, issuer: ROOT.kid, grant_id: GID, now_ms: NOW, max_age_ms } }));
+    return (doEdit ? readableEdit(text) : fc.constant(text)).map((answer_text) => ({ op: "grant_status.read", input: { answer_text, registry_pk_b64: rpk, issuer: ROOT.kid, grant_id: GID, now_ms: NOW, max_age_ms } }));
   });
 /** A cached answer over a drifting clock, with outages and answers that are already old. */
 const statusRun: fc.Arbitrary<Request> = clock.chain((ts) => fc.tuple(
@@ -415,4 +418,23 @@ export async function makeCases(area: string, seed: number, runs: number): Promi
   goodNq ??= await encodeVernotNQ2({ id: "req_0123456789ab", type: "tool_call", content: "hi", confidence: null, metadata: {}, timestamp: iso(NOW - 5000), signature: "" } as VernotJ, ROOT.sk, ROOT.pk, ME.kid);
   const reqs = fc.sample(AREAS[area].arb, { seed, numRuns: runs });
   return area === "revocation feed" ? Promise.all(reqs.map(buildFeedSteps)) : reqs;
+}
+
+const LONG = (() => {
+  const run = (c: string) => c.repeat(100_000 / c.length);
+  return [`1.${run("0")}1`, run("9"), `1e${run("9")}`, `1e-${run("0")}1`, ...["a", "=", "/", " ", "-", ".", "0", "\\n", "a@", "a:", "{"].map((c) => `"${run(c)}!"`), `[${run("1,")}1]`, `[${run("{},")}1]`, "[".repeat(50_000) + "]".repeat(50_000)];
+})();
+/** Inputs of every area that takes JSON text, with one value of the text made very long. */
+export async function longValues(seed: number): Promise<Request[]> {
+  const out: Request[] = [];
+  for (const area of Object.keys(AREAS)) {
+    for (const [i, r] of (await makeCases(area, seed, 60)).entries()) {
+      const k = ["text", "chain_text", "answer_text"].find((x) => typeof r.input[x] === "string");
+      if (!k) continue;
+      const text = r.input[k] as string, spots = [...text.matchAll(/:("[^"]*"|-?\d[\d.eE+-]*|null|true)/g)];
+      const at = spots[i % Math.max(1, spots.length)], long = LONG[i % LONG.length];
+      out.push({ op: r.op, input: { ...r.input, [k]: at ? text.slice(0, at.index + 1) + long + text.slice(at.index + at[0].length) : long } });
+    }
+  }
+  return out;
 }

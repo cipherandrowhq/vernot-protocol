@@ -38,7 +38,7 @@ async function handle(op: string, input: any): Promise<unknown> {
       const opts = {
         resolver: keys(input), trustedRoots: input.roots, at, required: true,
         ...(input.ledger ? { ledger: new MemoryGrantLedger(() => at) } : {}),
-        ...(input.revoked ? { grantStatus: staticGrantStatus(input.revoked) } : {}),
+        grantStatus: input.revoked ? staticGrantStatus(input.revoked) : "off" as const,
       };
       const msg = { metadata: { "vernot.delegation_chain": input.chain_text } } as unknown as VernotJ;
       const out: unknown[] = [];

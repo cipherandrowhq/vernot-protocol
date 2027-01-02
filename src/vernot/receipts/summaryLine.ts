@@ -20,10 +20,42 @@ export const SUMMARY_MAX = 200;
 export const SUMMARY_HEADER_MAX = 8192;
 const ANY = "0".repeat(64);
 
-/** One line of plain text: no control or direction marks, single spaces, at most SUMMARY_MAX characters. Null when nothing is left. */
-export function cleanSummary(x: unknown): string | null {
+/** How long a card number that starts like this can be: Visa, Mastercard, Amex, Discover, Diners, JCB, UnionPay. */
+const cardLengths = (d: string): number[] => {
+  const n = Number(d.slice(0, 4));
+  if (d[0] === "4") return [16, 19];
+  if ((n >= 5100 && n < 5600) || (n >= 2221 && n <= 2720) || (n >= 3528 && n <= 3589)) return [16];
+  if (/^3[47]/.test(d)) return [15];
+  if (/^(30[0-5]|3[689])/.test(d)) return [14];
+  return /^(6011|64[4-9]|65|62)/.test(d) ? [16, 17, 18, 19] : [];
+};
+const luhn = (d: string) => [...d].reverse().reduce((t, c, i) => { const x = Number(c) * (i % 2 ? 2 : 1); return t + (x > 9 ? x - 9 : x); }, 0) % 10 === 0;
+/** Takes out numbers that look like payment cards, also written with spaces or dashes, and leaves the last four digits. */
+export function hideCards(s: string): string {
+  if (!/\d(?:[ -]?\d){13}/.test(s)) return s;
+  let out = "";
+  for (let i = 0; i < s.length;) {
+    let digits = "", hit = 0;
+    if (/\d/.test(s[i]) && !/\d/.test(s[i - 1] ?? "") && !/\d\.$/.test(s.slice(Math.max(0, i - 2), i))) {
+      for (let j = i; j < s.length && digits.length < 19; j++) {
+        if (/[ -]/.test(s[j]) && /\d/.test(s[j + 1] ?? "")) continue;
+        if (!/\d/.test(s[j])) break;
+        digits += s[j];
+        if (digits.length >= 14 && !/\d/.test(s[j + 1] ?? "") && cardLengths(digits).includes(digits.length) && luhn(digits)) { hit = j + 1; break; }
+      }
+    }
+    if (hit) { out += `(looks like a card number, ends ${digits.slice(-4)})`; i = hit; } else out += s[i++];
+  }
+  return out;
+}
+
+/** One line of plain text with no card numbers: no control or direction marks, single spaces, at most SUMMARY_MAX characters. Null when nothing is left. */
+export const cleanSummary = (x: unknown): string | null => (typeof x === "string" ? plainLine(hideCards(x.replace(MARKS, ""))) : null);
+const MARKS = /[\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+/** The same, whatever its numbers look like: for names that are compared. */
+export function plainLine(x: unknown): string | null {
   if (typeof x !== "string") return null;
-  const s = [...x.replace(/[\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, "").replace(/[\p{Cc}\s]+/gu, " ").trim()];
+  const s = [...x.replace(MARKS, "").replace(/[\p{Cc}\s]+/gu, " ").trim()];
   if (!s.length) return null;
   return s.length > SUMMARY_MAX ? `${s.slice(0, SUMMARY_MAX - 1).join("").trimEnd()}…` : s.join("");
 }

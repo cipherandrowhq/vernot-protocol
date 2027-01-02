@@ -1,3 +1,50 @@
+# Upgrading to 0.8.0: cancelled delegations are checked by default
+
+This changes something only if your code checks delegation grants: `checkDelegation` in the MCP or A2A wrapper,
+`checkMessageDelegation`, or a gateway with `requireDelegation`. No wire format changes, and signatures, receipts and
+approvals are checked offline as before.
+
+**What changes.** Before it accepts a delegated call, the receiver asks `https://api.vernot.dev` whether each grant was
+cancelled. It sends the issuer's key id and the grant's id, never the message. No account or key is needed. The answer is
+signed, and it is used for 30 seconds.
+
+**Allow the connection.** If your firewall limits outgoing traffic, allow HTTPS to `api.vernot.dev`.
+
+**If VERNOT Cloud can't be reached.** The last answer is used until it is 5 minutes old. After that, calls under that
+grant are refused with `unavailable` until it answers again. A grant it was never asked about is refused at once. A
+receiver that has not reached VERNOT Cloud since it started works as before this version and logs one warning. Grants with
+`live_status` are refused without an answer, as before.
+
+| Setting | What happens |
+| --- | --- |
+| left out | As above. |
+| `"every"` | The same, but also refuses when VERNOT Cloud was never reached. |
+| `"risky"` | Asks for A2A messages, and for other calls that look like they move money or can't be undone. This is a guess from names and limits. |
+| `"warn"` | Doesn't ask. Logs it once. |
+| `"off"` | Doesn't ask. This is how earlier versions behaved. |
+| your own function | Used as is. VERNOT Cloud is never contacted. `staticGrantStatus(list)` serves your own list. |
+
+```ts
+checkDelegation: { trustedRoots: [person.keyId], grantStatus: "off" }
+```
+
+```python
+DelegationPolicy(trusted_roots=[person.key_id], grant_status="off")
+```
+
+```json
+{ "control": { "roots": [], "requireDelegation": true, "grantStatus": "off" } }
+```
+
+**Busy receivers.** One address can make 600 lookups a minute. Past that, new grants are refused as if VERNOT Cloud could
+not be reached. Each grant in a chain is one lookup, about every 30 seconds (every time with `live_status`). The chains under one
+first grant get at most 300 of them. If you accept more new grants than that, pass your own function.
+
+**Old records.** With `at` more than 5 minutes ago, `checkMessageDelegation` and `check_message_delegation` judge the record
+alone and ask nobody, as before.
+
+In Python, `check_message_delegation` and `check_policy` wait for the network. In async code use `check_policy_async`.
+
 # Upgrading from 0.6.x to 0.7.0
 
 0.7.0 changes no wire format, and receipts, keys, grants and approvals you already have still verify. Two things

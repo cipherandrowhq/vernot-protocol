@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src/vernot ./src/vernot
 COPY src/lib/hex.ts ./src/lib/hex.ts
+COPY src/auth/limitAddress.ts ./src/auth/limitAddress.ts
 COPY kit/vernot-gateway ./kit/vernot-gateway
 RUN npx esbuild kit/vernot-gateway/src/server.ts --bundle --platform=node --format=esm --target=node20 --outfile=/out/gateway.mjs
 

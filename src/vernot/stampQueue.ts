@@ -482,11 +482,29 @@ export class Stamper {
     return settled;
   }
 
-  private settle(id: string, outcome: StampOutcome): void {
+  /** Who is told of a receipt nobody waited for, and those that came before anyone asked: a new Stamper sends what a saved queue holds at once. */
+  private lateTo = new Map<unknown, (id: string, receipt: unknown) => void>();
+  private late: [string, unknown][] = [];
+  /**
+   * Calls `fn` with the stamp id and receipt of each receipt that came after its caller stopped waiting, once per `name`.
+   * An error from it leaves the stamp queued: sent again, it returns the same receipt. See TrailOptions.onLateReceipt.
+   */
+  tellLate(name: unknown, fn: (id: string, receipt: unknown) => void): void {
+    this.lateTo.set(name, fn);
+    for (const [id, r] of this.late.splice(0)) try { fn(id, r); } catch (e) { console.warn(`VERNOT: a receipt that came late could not be kept (${(e as Error)?.message ?? e}).`); }
+  }
+  private sayLate(id: string, receipt: unknown): void {
+    if (!this.lateTo.size) { if (this.late.push([id, receipt]) > 10_000) this.late.shift(); return; }
+    for (const fn of this.lateTo.values()) fn(id, receipt);
+  }
+
+  /** True if a caller waited for it. */
+  private settle(id: string, outcome: StampOutcome): boolean {
     const fns = this.waiting.get(id) ?? [];
     this.waiting.delete(id);
     this.wires.delete(id);
     for (const fn of fns) fn(outcome);
+    return fns.length > 0;
   }
 
   private settleAll(reason: string): void {
@@ -782,7 +800,7 @@ export class Stamper {
     }, () => { this.flushAt = this.now(); });
     let down = false;
     let savedAt = this.now();
-    for (const it of items) {
+    for (const [i, it] of items.entries()) {
       if (this.worker && this.now() - savedAt > RUN_MS) { await save().catch(() => {}); savedAt = this.now(); }
       if (this.isCalling(it.id) || this.answered.has(it.id)) continue;
       // After one unreachable answer in this run, push the rest back without calling again.
@@ -791,17 +809,18 @@ export class Stamper {
         continue;
       }
       this.flushAt = this.now();
-      const r = await this.send(unb64(it.wire), it.reference, it.summary, this.lateness(it));
+      const late = this.lateness(it);
+      const r = await this.send(unb64(it.wire), it.reference, it.summary, late, `${items.length - i - 1};${this.store.durable ? "disk" : "memory"}`);
       const again = (lastError: string) => {
         const attempts = it.attempts + 1;
         tried.set(it.id, { ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
       };
       if (r.kind === "ok") {
-        this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
+        const heard = this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
         // Sent only for its reference. One given since then is found below.
         if (this.landed.delete(it.id)) { done.add(it.id); sent.set(it.id, it); continue; }
         // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
-        try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
+        try { if (!heard) this.sayLate(it.id, r.receipt); this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
         this.counts.stamped++;
         sent.set(it.id, it);
         done.add(it.id);
@@ -893,8 +912,9 @@ export class Stamper {
     throw firstFail?.err ?? new Error("no address");
   }
 
-  private async send(wire: Uint8Array, reference?: string, summary?: string, late?: string): Promise<Sent> {
-    const r = await this.sendOnce(wire, reference, summary, late);
+  /** `behind`: how many more wait in the queue and where, for the Vernot-Waiting header, so the dashboard can say that receipts are missing. */
+  private async send(wire: Uint8Array, reference?: string, summary?: string, late?: string, behind?: string): Promise<Sent> {
+    const r = await this.sendOnce(wire, reference, summary, late, behind);
     if (r.kind === "retry") this.lastWait = r.reason;
     // Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
     if (r.kind === "ok" || r.kind === "cap" || (r.kind === "refused" && r.httpStatus === 422)) {
@@ -905,14 +925,14 @@ export class Stamper {
     return r;
   }
 
-  private async sendOnce(wire: Uint8Array, reference?: string, summary?: string, late?: string): Promise<Sent> {
+  private async sendOnce(wire: Uint8Array, reference?: string, summary?: string, late?: string, behind?: string): Promise<Sent> {
     const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey), began = this.now();
     let res: Answer;
     try {
       res = await this.fetchApi("/v1/stamp", {
         method: "POST",
         // Same key on every retry of this message, so a re-signed or retried stamp is billed once.
-        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}), ...(summary ? { "Vernot-Summary": summary } : {}), ...(late && onServer() ? { "Vernot-Late": late } : {}) },
+        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}), ...(summary ? { "Vernot-Summary": summary } : {}), ...(late && onServer() ? { "Vernot-Late": late } : {}), ...(behind && onServer() ? { "Vernot-Waiting": behind } : {}) },
         body: wire,
       }, this.cfg.timeoutMs);
     } catch (e) {

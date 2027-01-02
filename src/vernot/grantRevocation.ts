@@ -7,7 +7,7 @@
  *   const rev = await revokeGrant(jane, grant);                  // Jane's key signs it
  *   await fetch(`${registry}/api/vernot/grant-revocations`, { method: "POST", body: JSON.stringify(rev) });
  *   // Receiver: refuses the chain with delegation_revoked from then on.
- *   checkMessageDelegation(msg, signer, action, { resolver, trustedRoots, grantStatus: registryGrantStatus({ baseUrl, registryPublicKey }) });
+ *   checkMessageDelegation(msg, signer, action, { resolver, trustedRoots });   // asks VERNOT Cloud by default (grantStatusDefault.ts)
  */
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -161,37 +161,102 @@ export function readGrantStatus(a: unknown, registryPk: Uint8Array, issuer: stri
   return "active";
 }
 
+/** How long one lookup of a grant may take. A registry that hangs must not hold the call, and the MCP calls behind it. */
+export const GRANT_LOOKUP_TIMEOUT_MS = 3_000;
+
+export interface RegistryGrantStatusOptions {
+  baseUrl: string; registryPublicKey: Uint8Array; fetch?: typeof fetch; now?: () => number; cacheMs?: number;
+  /** Give up on one lookup after this long. Default 3 seconds; 0 sets no limit. */
+  timeoutMs?: number;
+  /** While the registry cannot be reached, go on using an `active` answer until it is this old (at most 5 minutes). Default 0: refuse. */
+  staleMs?: number;
+  /** After a lookup that could not reach the registry, do not ask again for this long. Default 0. Never applies to `live_status`. */
+  retryMs?: number;
+  /** Lookups one root grant may cause in a minute. Its holder can make child grants without end, and the registry counts them all against this receiver. Default: no limit. */
+  perRootPerMinute?: number;
+}
+
 /**
  * A GrantStatusCheck over a VERNOT registry (GET {baseUrl}/api/vernot/grant-revocations/{issuer}/{grant_id}).
  * Pins the registry key. Caches `revoked` for good, `active` for at most cacheMs (default 30 s,
  * never above 5 minutes), and never uses a cached `active` for a chain with `live_status`.
  */
-export function registryGrantStatus(o: {
-  baseUrl: string; registryPublicKey: Uint8Array; fetch?: typeof fetch; now?: () => number; cacheMs?: number;
-}): GrantStatusCheck {
+export function registryGrantStatus(o: RegistryGrantStatusOptions): GrantStatusCheck {
+  const look = registryLookup(o);
+  return async (issuer, grantId, opts) => (await look(issuer, grantId, opts)).s;
+}
+
+/** `down`: the registry could not be asked. `answered`: it said something, if only that it is busy or does not know the address. */
+interface Looked { s: GrantStatus; down?: boolean; answered?: boolean }
+
+/** registryGrantStatus that also says why there is no answer. */
+export function registryLookup(o: RegistryGrantStatusOptions): (issuer: string, grantId: string, opts: Parameters<GrantStatusCheck>[2]) => Promise<Looked> {
   const f = o.fetch ?? fetch;
   const now = o.now ?? Date.now;
   const cacheMs = Math.min(o.cacheMs ?? 30_000, GRANT_STATUS_MAX_AGE_MS);
-  const cache = new Map<string, { s: GrantStatus; until: number }>();
+  const staleMs = Math.min(o.staleMs ?? 0, GRANT_STATUS_MAX_AGE_MS);
+  const timeoutMs = o.timeoutMs ?? GRANT_LOOKUP_TIMEOUT_MS;
+  const cache = new Map<string, { s: GrantStatus; until: number; issued: number }>();
   const base = o.baseUrl.replace(/\/+$/, "");
-  return async (issuer, grantId, { fresh }) => {
+  // When a lookup of a grant began. A time, not its promise: in a Worker, requests cannot wait on each other's work.
+  const began = new Map<string, number>();
+  let retryAt = -Infinity, minute = 0;
+  const perRoot = new Map<string, number>();
+  return async (issuer, grantId, { fresh, chain }) => {
     const k = `${issuer}/${grantId}`;
     const t = now();
     const hit = cache.get(k);
-    if (hit && (hit.s === "revoked" || (!fresh && t < hit.until))) return hit.s;
-    let body: unknown;
-    try {
-      const r = await f(`${base}/api/vernot/grant-revocations/${encodeURIComponent(issuer)}/${encodeURIComponent(grantId)}`, { headers: { accept: "application/json" } });
-      if (!r.ok) return "unavailable";
-      body = await r.json();
-    } catch { return "unavailable"; }
-    const s = readGrantStatus(body, o.registryPublicKey, issuer, grantId, now(), fresh ? GRANT_STATUS_FRESH_MS : GRANT_STATUS_MAX_AGE_MS);
-    // An active answer is cached until its own issued_at + 5 minutes at the latest, not from when it
-    // arrived: otherwise an answer near its limit would be served for cacheMs past it (spec 12.8.1).
-    if (s === "revoked") cache.set(k, { s, until: Infinity });
-    else if (s === "active") cache.set(k, { s, until: Math.min(t + cacheMs, Date.parse((body as GrantStatusAnswer).issued_at) + GRANT_STATUS_MAX_AGE_MS) });
-    if (cache.size > 10_000) cache.delete(cache.keys().next().value!);
-    return s;
+    if (hit && (hit.s === "revoked" || (!fresh && t < hit.until))) return { s: hit.s };
+    const failed = (why: Omit<Looked, "s">): Looked => {
+      const held = cache.get(k);   // read again: another lookup may have seen a cancellation meanwhile
+      if (held?.s === "revoked") return { s: "revoked", ...why };
+      return { s: !fresh && held && now() - held.issued < staleMs ? "active" : "unavailable", ...why };
+    };
+    if (!fresh && t < retryAt) return failed({ down: true });
+    // One lookup at a time for a grant with a known answer: while it runs, other calls go on with that answer.
+    if (!fresh && hit && t - hit.issued < staleMs && t - (began.get(k) ?? -Infinity) < timeoutMs) return { s: "active" };
+    if (o.perRootPerMinute && chain?.length) {
+      const m = Math.floor(t / 60_000), root = `${chain[0].issuer}/${chain[0].id}`;
+      if (m !== minute) { minute = m; perRoot.clear(); }
+      const n = perRoot.get(root) ?? 0;
+      if (n >= o.perRootPerMinute) return failed({});
+      perRoot.set(root, n + 1);
+    }
+    began.set(k, t);
+    try { return await lookUp(); } finally { if (began.get(k) === t) began.delete(k); }
+
+    async function lookUp(): Promise<Looked> {
+      // Only a registry that is out of reach pauses the lookups of other grants. Whoever makes a grant picks its id,
+      // so an answer about one odd id must not.
+      const outOfReach = (answered = false) => { retryAt = now() + (o.retryMs ?? 0); return failed({ down: true, answered }); };
+      let url: string;
+      try { url = `${base}/api/vernot/grant-revocations/${encodeURIComponent(issuer)}/${encodeURIComponent(grantId)}`; } catch { return failed({}); }
+      let body: unknown;
+      try {
+        const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
+        // Also counted here, for a fetch of your own that does not stop on the signal.
+        const late = signal && new Promise<never>((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
+        late?.catch(() => {});
+        const inTime = <T>(p: Promise<T>): Promise<T> => (late ? Promise.race([p, late]) : p);
+        const r = await inTime(f(url, { headers: { accept: "application/json" }, ...(signal ? { signal } : {}) }));
+        if (!r.ok) {
+          // The registry's own errors are JSON with an `error`; a proxy that blocks it sends something else.
+          const answered = typeof ((await inTime(r.json().catch(() => null))) as { error?: unknown } | null)?.error === "string";
+          return r.status === 400 || r.status === 404 || r.status === 414 ? failed({ answered }) : outOfReach(answered);
+        }
+        body = await inTime(r.json());
+      } catch { return outOfReach(); }
+      const s = readGrantStatus(body, o.registryPublicKey, issuer, grantId, now(), fresh ? GRANT_STATUS_FRESH_MS : GRANT_STATUS_MAX_AGE_MS);
+      if (s === "unavailable") return failed({});
+      retryAt = -Infinity;
+      if (cache.get(k)?.s === "revoked") return { s: "revoked" };   // a cancellation is final
+      const issued = Date.parse((body as GrantStatusAnswer).issued_at);
+      // An active answer is cached until its own issued_at + 5 minutes at the latest, not from when it
+      // arrived: otherwise an answer near its limit would be served for cacheMs past it (spec 12.8.1).
+      cache.set(k, { s, issued, until: s === "revoked" ? Infinity : Math.min(t + cacheMs, issued + GRANT_STATUS_MAX_AGE_MS) });
+      if (cache.size > 10_000) cache.delete(cache.keys().next().value!);
+      return { s };
+    }
   };
 }
 

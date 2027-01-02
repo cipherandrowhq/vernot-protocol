@@ -6,6 +6,7 @@ is checkable against this repository.
 | File | What it is |
 | --- | --- |
 | [THREAT-MODEL.md](THREAT-MODEL.md) | What VERNOT protects, from whom, and where each claim is checked |
+| [STATE-MACHINES.md](STATE-MACHINES.md) | State diagrams for replay protection, delegation grants and key rotation |
 | [AUDIT-REQUEST.md](AUDIT-REQUEST.md) | The scope we would give an independent auditor |
 | [OPENSSF-BADGE.md](OPENSSF-BADGE.md) | Our answers to the OpenSSF Best Practices (passing) questionnaire, with evidence and gaps |
 | [HALL-OF-FAME.md](HALL-OF-FAME.md) | People who reported a security problem |

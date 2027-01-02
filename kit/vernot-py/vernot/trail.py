@@ -58,6 +58,11 @@ TRAIL_KEY = "vernot_trail"
 SALTED_DIGEST = "sha256-salted-jcs"
 
 
+def late_trail_id(approval: str) -> str:
+    """The trail of an approved call that ran in a later start of the program. The name lets a report find it beside the request."""
+    return f"approved_{approval}"
+
+
 def value_digest(x: Any, salt: str) -> dict[str, str]:
     """The digest a redactable trail signs in place of a value: SHA-256 of the salt (32 hex), ":"
     and the value's JCS form. The salt stays with the value, so a copy without values cannot be
@@ -181,6 +186,8 @@ class Trail:
     Supply $120 for invoice 1042", or None. The line is signed with the agent's key and LEAVES THIS COMPUTER: VERNOT Cloud
     keeps it only when an owner turned on Readable summaries. Leave out passwords, card numbers and personal details.
     A longer line is cut at 200 characters.
+    asked_by: which person or program asked the agent, such as the signed in user's email, or a function that returns it for each call.
+    Signed beside each tool call in your own record, and not sent to VERNOT. It is what your program says, so take it from your own sign in.
     limit: a SpendLimit. A call over it is signed, then a refusal is signed as its result, and call() raises
     SpendLimitError, so the framework never runs the tool.
     stop_check: with a stamper, each tool call first asks VERNOT Cloud whether someone pressed Stop for this agent, and waits
@@ -199,7 +206,8 @@ class Trail:
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
                  keep: bool = True, redactable: bool = False, reference: Optional[str] = None,
                  summary: Optional[Callable[[dict[str, Any]], Optional[str]]] = None,
-                 limit: Optional[SpendLimit] = None, stop_check: bool = True, block_if_unsure: Union[bool, Collection[str]] = False):
+                 limit: Optional[SpendLimit] = None, stop_check: bool = True, block_if_unsure: Union[bool, Collection[str]] = False,
+                 asked_by: Union[str, Callable[[], Any], None] = None):
         if stamp not in ("best_effort", "required", "ends"):
             raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
         if stamp == "required" and stamper is None:  # fail closed: "required" promises nothing goes on unstamped
@@ -211,9 +219,13 @@ class Trail:
         self.path = path
         self._claimed = False  # the file is this trail's own
         self._pick_path()
+        if self.path and hasattr(stamper, "tell_late"):
+            late = _late_file(self.path)
+            stamper.tell_late(late, lambda wid, receipt: _keep_late(late, wid, receipt))  # type: ignore[union-attr]
         self.trail_id = trail_id or fresh_id("trail")
         self.reference = reference
         self.summary = summary
+        self._asked_by = asked_by
         self._called: dict[str, dict[str, Any]] = {}  # calls waiting for a result, for the lines of `summary`
         self.keep, self.redactable, self.limit = keep, redactable, limit
         # None without a stamper, or with stop_check=False
@@ -334,6 +346,14 @@ class Trail:
 
     # ─── what the drop-ins call ───────────────────────────────────────────
 
+    def _asked(self) -> dict[str, str]:
+        try:
+            x = self._asked_by() if callable(self._asked_by) else self._asked_by
+            who = None if x is None else clean_summary(str(x))
+            return {"asked_by": who} if who else {}
+        except Exception:
+            return {}
+
     def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None, *,
              observed: bool = False, _spend: Optional[tuple[str, Any]] = None, _later: bool = False,
              _elsewhere: bool = False) -> dict[str, Any]:
@@ -360,7 +380,7 @@ class Trail:
                 args = _signable_arguments(arguments)
             if self._pool:
                 self.save()  # records are written in the background here, so check first that the file can be written
-            rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
+            rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], {**self._asked(), **_extra(meta)}, vid)
         except Exception as e:
             if (isinstance(e, VernotError) and e.code == "stamp_failed" and not observed and self._stop
                     and (self._stop.stopped or "agent_stopped" in str(e))):
@@ -890,6 +910,39 @@ def _mend(path: str) -> None:
             f.write(b"\n")
 
 
+_LATE = "late-receipts.ndjson"
+
+
+def _late_file(path: str) -> str:
+    """Receipts that came after their records were written, also by a later run: one a line, beside the trail files."""
+    return os.path.join(os.path.dirname(os.path.abspath(os.fspath(path))), _LATE)
+
+
+def _keep_late(name: str, wid: str, receipt: Any) -> None:
+    with open(name, "ab", buffering=0) as f:
+        _append_bytes(f, _line({"stamp_id": wid, **receipt}))
+
+
+def _with_late(path: str, recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The records, with the receipts that came late."""
+    waits = {s["id"]: r for r in recs if isinstance(r, dict) and isinstance(s := r.get("stamp"), dict) and s.get("status") == "pending" and isinstance(s.get("id"), str)}
+    if not waits:
+        return recs
+    try:
+        with open(_late_file(path), "rb") as f:
+            for line in f:
+                try:
+                    receipt = json.loads(line)
+                    r = waits.get(receipt.pop("stamp_id"))
+                except (ValueError, KeyError, AttributeError, TypeError):
+                    continue  # cut short by a kill, or not ours
+                if r is not None:
+                    r["stamp"] = {"status": "stamped", "receipt": receipt}
+    except OSError:
+        pass
+    return recs
+
+
 def _side_files(path: str) -> list[str]:
     folder, base = os.path.split(os.fspath(path))
     name = re.compile(re.escape(base) + r"\.[0-9a-f]{16}\.pending")
@@ -1031,11 +1084,11 @@ class TrailReport:
 
 def load_trail(path: str) -> list[dict[str, Any]]:
     """The records of a trail file, with those a stopped program had signed but not yet moved into it. A last line cut
-    short by a kill is left out."""
+    short by a kill is left out. Receipts that came late, kept in late-receipts.ndjson beside it, are put on their records."""
     main, sides = _read_trail(path)
     if not main and not sides and not os.path.exists(path):
         raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), path)
-    return main + [r for _, _, new in sides for r in new]
+    return _with_late(path, main + [r for _, _, new in sides for r in new])
 
 
 def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRecord], KeyResolver],

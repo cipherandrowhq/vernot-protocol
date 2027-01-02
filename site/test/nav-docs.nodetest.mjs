@@ -14,3 +14,11 @@ test("the nav links VERNOT Cloud once, with no Pricing, in every language (John,
     assert.ok(!/pricing/i.test(nav), f);
   }
 });
+test("the header links the open repo in every language, with no star count", () => {
+  for (const f of ["index.html", "de/index.html", "ja/index.html"]) {
+    if (!existsSync(dist(f))) continue;
+    const page = readFileSync(dist(f), "utf8"), nav = page.match(/<nav class="nav" id="site-nav"[\s\S]*?<\/nav>/)[0];
+    if (process.env.LAUNCH !== "1") { assert.ok(!nav.includes("gh-star"), f); continue; }
+    assert.match(nav, /<a class="gh-star" href="https:\/\/github\.com\/[^"]+\/vernot-protocol" aria-label="Star VERNOT on GitHub">.*<span>Star<\/span><\/a>/, f);
+  }
+});

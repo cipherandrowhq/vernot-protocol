@@ -69,7 +69,8 @@ describe("self-hosted registry", () => {
     await s.reg.revoke(rec.key_id);
     const at = (d: number) => new Date(T0 + d * DAY).toISOString();
     expect((await s.reg.revoke(rec.key_id, { compromised_since: at(9) })).logged).toBe(true);
-    expect((await s.reg.revoke(rec.key_id, { compromised_since: at(9.5) })).logged).toBe(false); // later: no-op
+    await expect(s.reg.revoke(rec.key_id, { compromised_since: at(9.5) })).rejects.toThrow(/only move earlier/);
+    expect((await s.reg.revoke(rec.key_id, { compromised_since: at(9) })).logged).toBe(false); // the same again
     await s.reg.revoke(rec.key_id, { compromised_since: at(8) });
     await s.reg.revoke(rec.key_id, { compromised_since: at(7) });
     await expect(s.reg.revoke(rec.key_id, { compromised_since: at(6) })).rejects.toThrow(/no longer be corrected/);
@@ -78,6 +79,23 @@ describe("self-hosted registry", () => {
     const c = s.feedClient();
     expect(await s.pullFeed(c)).toEqual({ ok: true, added: 4 });
     expect(c.compromised.get(rec.key_id)).toBe(at(7));
+  });
+
+  it("two revocations at once: one after the other, and the earlier compromise time stays", async () => {
+    const s = setup();
+    const rec = await s.reg.add({ public_key: pk(1), agent_id: "planner" });
+    s.tick(10 * DAY);
+    const since = new Date(T0 + 2 * DAY).toISOString();
+    const r = await Promise.all([s.reg.revoke(rec.key_id, { compromised_since: since, reason: "compromised" }), s.reg.revoke(rec.key_id)]);
+    expect(r.map((x) => x.logged)).toEqual([true, false]);
+    expect(s.reg.get(rec.key_id)).toMatchObject({ compromised_since: since, revocation_reason: "compromised" });
+  });
+
+  it("a refused revocation does not block the next one", async () => {
+    const s = setup();
+    const rec = await s.reg.add({ public_key: pk(1), agent_id: "planner" });
+    await expect(s.reg.revoke("nope")).rejects.toThrow(/unknown key/);
+    expect((await s.reg.revoke(rec.key_id)).logged).toBe(true);
   });
 
   it("the window to correct compromised_since closes after 7 days", async () => {

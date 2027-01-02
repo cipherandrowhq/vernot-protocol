@@ -729,6 +729,26 @@ def test_signs_each_call_into_a_file_or_where_it_is_told(monkeypatch, tmp_path):
     assert len(f.read_text().splitlines()) == 2
 
 
+def test_signs_who_asked_and_which_approval_a_call_waits_for():
+    c, kept = Cloud(), []
+    c.rules["refund_guest"] = {"ask": 40}
+
+    def has(r, *words):
+        return all(w.encode() in from_envelope(r["envelope"]) for w in words)
+    v, refund, _, _ = agent(c, receipts=True, save=kept.append, asked_by=lambda: "ruth@inn.example")
+    refund("PB-1", 80), v.flush()
+    cid = _held(c)[0]["id"]
+    assert has(kept[0], "approval_asked", cid, "ruth@inn.example")
+    c.say(True)
+    kept.clear()
+    v, refund, _, done = agent(c, receipts=True, save=kept.append)
+    assert v.run_approved() == 1 and done == [("PB-1", 80)]
+    refund("PB-2", 1), v.flush()
+    late = [r for r in kept if r["trail"] == f"approved_{cid}"]
+    assert [r["kind"] for r in late] == ["tool_call", "tool_result"] and has(late[0], "approved_by", "ann@inn.example", "ruth@inn.example")
+    assert len(kept) == 4 and "ruth" not in json.dumps(c.sent) and not v._late
+
+
 def test_sends_the_readable_line_only_when_the_owner_keeps_those():
     c = Cloud()
     v, refund, _, _ = agent(c)
@@ -1105,3 +1125,104 @@ def test_says_so_when_nothing_can_wake_it_and_when_a_call_is_too_long_to_keep(ca
 
 
 VECTOR = {"fp_odd": "vO8wGwbBFmNzRVwnG552YFy3KfoCeopNiCQt4S8tLK4", "fp": "jTx-GzS4FL9B2URaqZxUYBUwy8YX5n8yPGfpTUy4_8k", "fp_who": "nc9cA-3h4NKjT7SLZ3SzHL3pBMRkJdehfxXtmeOOX2E", "box": "LC-TzlNqxtyo6zPlf3fLMYZ0kIHLucgqPRSMKAbfQEYxvN0BgYYYFvhYTIKQtDOExYPkGT_GFztrsSSKy2ky-ZpAgZGeHQFBUTTW1PP2OaxT78Q9DjYC"}
+
+
+def _offline_agent(c, done, **o):
+    """Keeps its files, as on a laptop."""
+    v = connect(env={"VERNOT_KEY": KEY, **o.pop("env", {})}, post=c.post, **o)
+    return v, v.tool(lambda guest, amount: done.append(guest) or f"paid {guest}", name="refund", amount="amount")
+
+
+def test_with_no_internet_the_try_is_signed_here_and_the_next_run_sends_its_receipts(monkeypatch, tmp_path, capsys):
+    from vernot.trail import load_trail
+    monkeypatch.chdir(tmp_path)
+    got, waits, net = [], [], {"status": None}
+
+    def post(_url, headers, _body, _timeout):
+        if net["status"] is None:
+            raise OSError("no route")
+        waits.append(headers.get("Vernot-Waiting"))
+        if net["status"] == 429:
+            return 429, b'{"error":"stamp_rate_limited"}'
+        got.append(1)
+        return 200, b'{"stamped":true,"receipt":{"id":"r"}}'
+    monkeypatch.setattr("vernot.stamp._default_post", post)
+    c, done = Cloud(), []
+    c.down = True
+    v, refund = _offline_agent(c, done)
+    assert refund("ann", 5).startswith("NOT DONE. The rules") and done == []
+    v.flush(0.5)
+    err = capsys.readouterr().err
+    assert "2 receipts are not sent yet. They wait in trails/unsent, and the next run sends them." in err
+    file = next(tmp_path.glob("trails/*.jsonl"))
+    assert [(r["kind"], r["stamp"]["status"]) for r in load_trail(str(file))] == [("tool_call", "pending"), ("tool_result", "pending")]
+    kept = "".join(p.read_text() for p in (tmp_path / "trails/unsent").iterdir())
+    assert kept and "ann" not in kept and "vn_test_" not in kept
+    assert (tmp_path / "trails/.gitignore").read_text() == "*\n"
+    v._stamper.close(0.1)
+
+    def a_minute_later():
+        for p in (tmp_path / "trails/unsent").glob("*.json"):
+            p.write_text(re.sub(r'("next_attempt_at": ?)[\d.]+', r"\g<1>0", p.read_text()))
+    a_minute_later()
+
+    # Refused for speed: kept as well, and said how many wait.
+    c.down, net["status"] = False, 429
+    w, refund = _offline_agent(c, done)
+    refund("bob", 1)
+    w.flush(1.0)
+    assert done == ["bob"] and not got and any(re.fullmatch(r"\d+;disk", x or "") for x in waits)
+    w._stamper.close(0.1)
+
+    a_minute_later()
+    net["status"] = 200
+    x, refund = _offline_agent(c, done)
+    refund("cat", 1)
+    x.flush()
+    assert len(got) == 6
+    assert [r["stamp"]["status"] for r in load_trail(str(file))] == ["stamped", "stamped"]
+
+
+def _no_route(*_a):
+    raise OSError("no route")
+
+
+def test_without_a_key_the_try_is_noted_in_a_file_of_its_own(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    done = []
+    _, refund = _offline_agent(Cloud(), done, env={"VERNOT_KEY": ""})
+    assert refund("ann", 5).startswith("NOT DONE. This agent is not fully set up")
+    note = tmp_path / "trails/not-signed.log"
+    line = json.loads(note.read_text())
+    assert line["tool"] == "refund" and line["ran"] is False and line["arguments"] == {"guest": "ann", "amount": 5} and done == []
+    _, refund = _offline_agent(Cloud(), done, env={"VERNOT_KEY": ""}, redactable=True)
+    refund("bob", 5)
+    assert "bob" not in note.read_text()
+    if os.name != "nt":
+        assert note.stat().st_mode & 0o77 == 0
+
+
+def test_redactable_details_can_be_taken_out_and_the_record_still_checks_out(monkeypatch, tmp_path):
+    from vernot.sdk import public_record
+    from vernot.trail import load_trail, redact_trail, verify_trail
+    monkeypatch.setattr("vernot.stamp._default_post", _no_route)
+    monkeypatch.chdir(tmp_path)
+    v, refund = _offline_agent(Cloud(), [], redactable=True)
+    refund("ann", 5)
+    v.flush(0.5)
+    records = load_trail(str(next(tmp_path.glob("trails/*.jsonl"))))
+    assert "ann" in json.dumps(records)
+    clean = redact_trail(records)
+    assert "ann" not in json.dumps(clean)
+    assert verify_trail(clean, [public_record(create_identity(seed=SEED))]).ok
+
+
+def test_keeps_nothing_where_the_program_saves_its_own_records(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr("vernot.stamp._default_post", _no_route)
+    monkeypatch.chdir(tmp_path)
+    c = Cloud()
+    c.down = True
+    v, refund = _offline_agent(c, [], save=lambda _r: None)
+    refund("ann", 5)
+    v.flush(0.3)
+    assert not (tmp_path / "trails").exists() and "lost if this program ends now" in capsys.readouterr().err

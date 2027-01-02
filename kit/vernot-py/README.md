@@ -4,6 +4,9 @@ Sign every message your agents send, verify every message they receive. Post-qua
 default (ML-DSA-44, FIPS 204), hybrid on request (ML-DSA-44 + Ed25519, RFC 10073). Same wire
 as the TypeScript SDK: a Python agent and a TypeScript agent verify each other.
 
+Source, examples and issues are on [GitHub](https://github.com/cipherandrowhq/vernot-protocol). A star there helps other
+developers find it.
+
 ## 1. Install (1 minute)
 
 ```sh
@@ -94,6 +97,7 @@ async with stdio_server() as (read, write):
 
 To make every tool call carry a person's grant (spec 12.8) for `mcp:tool:<name>`, pass
 `check_delegation=DelegationPolicy(trusted_roots=[person_key_id])` (from `vernot.delegation`) on the server.
+The server then asks VERNOT Cloud whether the grant was cancelled; `grant_status="off"` turns that off.
 
 ## 5. Or wrap your A2A agent (1 line each)
 

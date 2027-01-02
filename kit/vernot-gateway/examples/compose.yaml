@@ -22,7 +22,7 @@ services:
   keygen:
     <<: *image
     user: root
-    volumes: [keys:/keys]
+    volumes: [keys:/keys, state:/state]
     entrypoint: ["sh", "-c"]
     command:
       - |
@@ -38,7 +38,7 @@ services:
           write("a", { peers: [b], routes: [{ name: "quote", kind: "json", direction: "out", url: "http://gateway-b:8787/in/quote", peer: b.key_id }] });
           write("b", { peers: [a], routes: [{ name: "quote", kind: "json", direction: "in", url: "http://echo:3000/quote", allow: [a.key_id] }] });
         '
-        chown node:node a.key b.key a.json b.json
+        chown node:node a.key b.key a.json b.json /state
         echo "keys and configs ready"
 
   # Stands in for your service: answers with the JSON it got.
@@ -57,22 +57,25 @@ services:
   gateway-a:
     <<: *image
     depends_on: { keygen: { condition: service_completed_successfully } }
-    volumes: [keys:/keys:ro]
+    volumes: [keys:/keys:ro, state:/state]
     environment:
       VERNOT_GATEWAY_CONFIG: /keys/a.json
       VERNOT_GATEWAY_KEY_FILE: /keys/a.key
+      VERNOT_GATEWAY_AHEAD_FILE: /state/a.ahead
       VERNOT_GATEWAY_TOKEN: ${VERNOT_DEMO_TOKEN:-demo-token-change-me}
     ports: ["127.0.0.1:8787:8787"]
 
   gateway-b:
     <<: *image
     depends_on: { keygen: { condition: service_completed_successfully }, echo: { condition: service_started } }
-    volumes: [keys:/keys:ro]
+    volumes: [keys:/keys:ro, state:/state]
     environment:
       VERNOT_GATEWAY_CONFIG: /keys/b.json
       VERNOT_GATEWAY_KEY_FILE: /keys/b.key
+      VERNOT_GATEWAY_AHEAD_FILE: /state/b.ahead
       VERNOT_GATEWAY_TOKEN: ${VERNOT_DEMO_TOKEN:-demo-token-change-me}
     ports: ["127.0.0.1:8788:8787"]
 
 volumes:
   keys:
+  state:

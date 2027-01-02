@@ -164,9 +164,17 @@ export class SelfRegistry {
   /**
    * Revocation (spec 12.4). The first call sets revoked_at to now and logs one feed entry.
    * On a revoked key, an earlier compromised_since logs a new entry (at most 3, within 7 days);
-   * the same or a later time changes nothing.
+   * a later time is refused, the same time changes nothing.
    */
-  async revoke(keyId: string, opts: { compromised_since?: string; reason?: RevocationReason } = {}): Promise<{ record: StoredKeyRecord; logged: boolean }> {
+  revoke(keyId: string, opts: { compromised_since?: string; reason?: RevocationReason } = {}): Promise<{ record: StoredKeyRecord; logged: boolean }> {
+    // One at a time, so two calls at once cannot both see the key as not yet revoked.
+    const run = this.revoking.then(() => this.revokeOne(keyId, opts));
+    this.revoking = run.catch(() => {});
+    return run;
+  }
+  private revoking: Promise<unknown> = Promise.resolve();
+
+  private async revokeOne(keyId: string, opts: { compromised_since?: string; reason?: RevocationReason }): Promise<{ record: StoredKeyRecord; logged: boolean }> {
     await this.loaded;
     const rec = this.state.records.find((r) => r.key_id === keyId);
     if (!rec) throw new SelfRegistryError("not_found", "unknown key");
@@ -193,9 +201,10 @@ export class SelfRegistry {
       if (opts.reason) rec.revocation_reason = opts.reason;
       return { record: { ...rec }, logged: true };
     }
-    if (opts.reason === "compromised") rec.revocation_reason = "compromised";
     const cut = revocationCutoff(rec);
-    if (since === undefined || (cut !== null && !(Date.parse(since) < cut))) return { record: { ...rec }, logged: false };
+    if (since !== undefined && cut !== null && Date.parse(since) > cut) throw new SelfRegistryError("invalid_request", `compromised_since can only move earlier than ${iso(cut)}; leave it out to keep that time`);
+    if (opts.reason === "compromised") rec.revocation_reason = "compromised";
+    if (since === undefined || (cut !== null && Date.parse(since) === cut)) return { record: { ...rec }, logged: false };
     if ((rec.compromise_corrections ?? 0) >= MAX_CORRECTIONS || now - Date.parse(rec.revoked_at) > CORRECTION_WINDOW_MS) {
       throw new SelfRegistryError("invalid_request", "compromised_since can no longer be corrected for this key");
     }

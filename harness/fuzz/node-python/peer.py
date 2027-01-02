@@ -45,7 +45,7 @@ def handle(op, inp):
     if op == "delegation.message":
         at = inp["at_ms"]
         ledger = MemoryGrantLedger(lambda: at) if inp["ledger"] else None
-        status = static_grant_status([tuple(p) for p in inp["revoked"]]) if inp["revoked"] is not None else None
+        status = static_grant_status([tuple(p) for p in inp["revoked"]]) if inp["revoked"] is not None else "off"
         out = []
         for action in json.loads(inp["actions_text"]):
             r = check_message_delegation({"metadata": {"vernot.delegation_chain": inp["chain_text"]}}, inp["signer"], action,

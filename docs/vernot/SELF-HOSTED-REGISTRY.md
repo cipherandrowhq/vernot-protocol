@@ -38,9 +38,10 @@ The rules are the hosted registry's (spec 12.3, 12.4):
 
 - A key lives at most 180 days. A rotation keeps the old key for at most 7 days and does not revoke
   it, so what it signed stays valid. If the old key was stolen, revoke it as well.
-- A revocation writes exactly one entry to the feed. `compromised_since` (default: the revocation
-  time) disowns what the key signed from then on. It can only move earlier, at most 3 times, and only
-  within 7 days of the revocation.
+- `add` gives an agent an additional key and leaves the others alone. Use `rotate` to replace one.
+- A revocation writes exactly one entry to the feed, and so does each later correction.
+  `compromised_since` (default: the revocation time) disowns what the key signed from then on. It can
+  only move earlier (a later time is refused), at most 3 times, and only within 7 days of the revocation.
 
 ## Serve it
 

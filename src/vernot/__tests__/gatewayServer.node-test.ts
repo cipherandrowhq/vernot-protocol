@@ -3,13 +3,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { connect, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
-import type { Server } from "node:http";
-import { createGatewayServer, fileStampQueue, serverLimits, startupLine, trustedProxies } from "../../../kit/vernot-gateway/src/run";
+import { createServer, type Server } from "node:http";
+import { answerLimits, createGatewayServer, fileStampQueue, serverLimits, startupLine, trustedProxies } from "../../../kit/vernot-gateway/src/run";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGateway, type GatewayPlugin } from "../gateway/gateway";
-import { createIdentity } from "../sdk";
+import { createIdentity, publicRecord } from "../sdk";
 
 const TOKEN = "test-token-0123456789";
 let server: Server | undefined;
@@ -192,6 +192,44 @@ describe("kit gateway server", () => {
     expect(() => serverLimits({ VERNOT_GATEWAY_REQUEST_TIMEOUT_MS: "100", VERNOT_GATEWAY_HEADERS_TIMEOUT_MS: "200" })).toThrow(/HEADERS_TIMEOUT/);
   });
 
+  /** A gateway server with one A2A or JSON route to `peer`, a plain HTTP server. */
+  async function outTo(peer: Server, kind: "json" | "a2a", body: unknown) {
+    const id = await createIdentity(), other = await createIdentity();
+    await new Promise<void>((r) => peer.listen(0, "127.0.0.1", r));
+    const gw = createGatewayServer(createGateway({ identity: id, peers: [publicRecord(other)], localToken: TOKEN, maxAnswerBytes: 65_536,
+      routes: [{ name: "x", kind, direction: "out", url: `http://127.0.0.1:${(peer.address() as AddressInfo).port}/`, peer: other.keyId }] }), { localToken: TOKEN });
+    await new Promise<void>((r) => gw.listen(0, "127.0.0.1", r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${(gw.address() as AddressInfo).port}/out/x`, { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+      return { status: res.status, text: await res.text() };
+    } finally { for (const s of [gw, peer]) { s.closeAllConnections(); s.close(); } }
+  }
+
+  it("holds an endless event stream to the limit, and says the call may have run", async () => {
+    let sent = 0;
+    const peer = createServer((_q, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      const more = () => { while (!res.destroyed && sent < 50e6) { sent += 8000; if (!res.write(": ping\n\n".repeat(1000))) { res.once("drain", more); return; } } res.end(); };
+      more();
+    });
+    const r = await outTo(peer, "a2a", { jsonrpc: "2.0", id: 1, method: "message/stream", params: { message: { messageId: "m", role: "user", kind: "message", parts: [{ kind: "text", text: "hi" }] } } });
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('"may_have_run":true');
+    expect(r.text.length).toBeLessThan(70_000);
+    expect(sent).toBeLessThan(40e6);
+  });
+
+  it("takes an answer whose status line is not plain ASCII", async () => {
+    const peer = createServer((q) => { q.resume().on("end", () => q.socket.end(Buffer.from("HTTP/1.1 200 R\u00e9ussi\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}", "latin1"))); });
+    expect((await outTo(peer, "json", {})).text).not.toContain("peer_unreachable");
+  });
+
+  it("reads the limits on answers from env and refuses bad values", () => {
+    expect(answerLimits({})).toEqual({});
+    expect(answerLimits({ VERNOT_GATEWAY_MAX_ANSWER_BYTES: "1000", VERNOT_GATEWAY_ANSWER_TIMEOUT_MS: "5000" })).toEqual({ maxAnswerBytes: 1000, answerTimeoutMs: 5000 });
+    for (const bad of ["0", "-1", "1.5", "lots", "9999999999"]) expect(() => answerLimits({ VERNOT_GATEWAY_ANSWER_TIMEOUT_MS: bad })).toThrow(/VERNOT_GATEWAY_ANSWER_TIMEOUT_MS/);
+  });
+
   it("logs the stamp settings in force after plugins configure the gateway", async () => {
     const id = await createIdentity();
     // Blind is the default since 0.2.0, so the plugin here turns it off.
@@ -265,6 +303,16 @@ describe("open paths behind a trusted proxy", () => {
     expect((await post(port, "203.0.113.1")).status).toBe(429);
     // A client cannot dodge its budget by prepending entries; trusted hops are skipped.
     expect((await post(port, "198.51.100.7, 203.0.113.2, 10.0.0.9")).status).toBe(429);
+  });
+
+  it("counts an IPv6 /64 as one client, and matches proxies on the full address", async () => {
+    const port = await start(ok, { openPaths: { paths: ["/v1/open"], perMinute: 1 }, trustedProxies: ["127.0.0.1", "2001:db8:0:1::9"] });
+    expect((await post(port, "2001:db8:0:1::1")).status).toBe(200);
+    expect((await post(port, "2001:db8:0:1:ffff::2")).status).toBe(429);
+    expect((await post(port, "2001:db8:0:2::1")).status).toBe(200);
+    // The listed proxy is skipped; its neighbour in the same /64 is not.
+    expect((await post(port, "203.0.113.7, 2001:db8:0:1::9")).status).toBe(200);
+    expect((await post(port, "203.0.113.8, 2001:db8:0:1::8")).status).toBe(429);
   });
 
   it("reads the trusted proxy list from env", () => {

@@ -2,7 +2,7 @@
  * A trail kept in a JSONL file (Node.js only), one record per line. Same files as the Python SDK's `Trail(path=...)`:
  *
  *   const file = new TrailFile("trail.jsonl");
- *   const trail = new Trail(v, { stamper, onSigned: file.signed, onRecord: file.add });
+ *   const trail = new Trail(v, { stamper, onSigned: file.signed, onRecord: file.add, onLateReceipt: file.late });
  *   ...
  *   await trail.flush(); file.flush();
  *   const report = await verifyTrail(loadTrail("trail.jsonl"), peers);
@@ -74,6 +74,9 @@ export class TrailFile {
     try { this.flush(); } catch { /* the next flush reports it */ }
   };
 
+  /** For `onLateReceipt`: keeps a receipt that came after its record was written, in late-receipts.ndjson beside the file. loadTrail puts it on its record. */
+  get late() { return lateKeeper(this.path); }
+
   flush(): void {
     const { fs } = node();
     this.cut();
@@ -129,6 +132,29 @@ export class TrailFile {
 
 const key = (rec: TrailRecord) => `${rec.seq} ${rec.trail}`;
 
+const lateFile = (path: string) => { const p = node().path; return p.join(p.dirname(path), "late-receipts.ndjson"); };
+const keepers = new Map<string, (stampId: string, receipt: unknown) => void>();
+/** One for each folder, so many trails of one Stamper keep a receipt once. */
+export function lateKeeper(path: string): (stampId: string, receipt: unknown) => void {
+  const file = node().path.resolve(lateFile(path)), was = keepers.get(file);
+  if (was) return was;
+  const keep = (stampId: string, receipt: unknown) => node().fs.appendFileSync(file, JSON.stringify({ stamp_id: stampId, ...(receipt as object) }) + "\n", { mode: 0o600 });
+  keepers.set(file, keep);
+  return keep;
+}
+/** The records, with the receipts that came late. */
+function withLate(path: string, recs: TrailRecord[]): TrailRecord[] {
+  const waits = new Map(recs.filter((r) => r?.stamp?.status === "pending" && r.stamp.id).map((r) => [r.stamp!.id!, r]));
+  if (!waits.size || !node().fs.existsSync(lateFile(path))) return recs;
+  for (const l of node().fs.readFileSync(lateFile(path), "utf8").split("\n")) {
+    try {
+      const { stamp_id, ...receipt } = JSON.parse(l) as { stamp_id: string }, r = waits.get(stamp_id);
+      if (r) r.stamp = { status: "stamped", receipt };
+    } catch { /* cut short by a kill, or not ours */ }
+  }
+  return recs;
+}
+
 /** Whether a last line without a newline is only part of a record: the program was killed while writing it. */
 function cutShort(last: string): boolean {
   try { JSON.parse(last || "0"); return false; } catch { return true; }
@@ -136,12 +162,12 @@ function cutShort(last: string): boolean {
 
 /**
  * The records of a trail file, with those a stopped program had signed but not yet moved into it. A last line cut short
- * by a kill is left out.
+ * by a kill is left out. Receipts that came late, kept in late-receipts.ndjson beside it, are put on their records.
  */
 export function loadTrail(path: string): TrailRecord[] {
   const { main, sides } = readTrail(path);
   if (!main.length && !sides.length) node().fs.accessSync(path); // throws for a file that is not there
-  return [...main, ...sides.flatMap((s) => s.fresh)];
+  return withLate(path, [...main, ...sides.flatMap((s) => s.fresh)]);
 }
 
 /** The records of a .pending file, up to a line the kill cut short. */

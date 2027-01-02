@@ -1,6 +1,6 @@
 {
   "name": "vernot",
-  "version": "0.7.12",
+  "version": "0.8.0",
   "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
   "license": "Apache-2.0",
   "private": true,
@@ -25,7 +25,7 @@
     "conformance": "node conformance/run.mjs -- tsx conformance/adapters/ts.mts",
     "conformance:py": "node conformance/run.mjs -- python3 conformance/adapters/python.py",
     "conformance:check": "tsx conformance/generate.mts --check",
-    "conformance:test": "node --test conformance/run.test.mjs",
+    "conformance:test": "node --test conformance/run.nodetest.mjs",
     "harness:bench": "tsx harness/bench/bench.ts",
     "harness:vectors": "node harness/vectors/fetch.mjs",
     "harness:acvp": "tsx harness/acvp-client/client.ts",

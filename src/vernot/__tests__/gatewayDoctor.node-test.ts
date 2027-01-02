@@ -463,6 +463,10 @@ describe("gateway doctor: stamp mode, inbound, peers, replay, sidecar", () => {
     let r = await run(w, { stamp: false });
     expect(byId(r, "replay_state").status).toBe("warn");
     expect(byId(r, "sidecar_health")).toMatchObject({ status: "skip", detail: "Open gateway: health charts need the agent controls sidecar", fix: { docs: "https://cipherandrow.com/agent-controls/get-the-sidecar.html" } });
+    for (const [state, status] of [[{ sqlite: ":memory:" }, "warn"], [{ sqlite: "file::memory:" }, "warn"], [{ sqlite: "file:x?cache=shared&mode=memory" }, "warn"], [{ sqlite: "file:/x.db?vfs=memdb" }, "warn"], [{ sqlite: "file:" }, "warn"], [{ sqlite: "file:%00" }, "warn"], [{ sqlite: "file:a%zz?mode=%6demory" }, "warn"], [{ sqlite: "file:%3Amemory%3A" }, "warn"], [{ sqlite: "file:memory.db" }, "pass"], [{ sqlite: "gw.db" }, "pass"]] as const) {
+      w.cfg({ state, guard: {} });
+      expect(byId(await run(w, { stamp: false }), "replay_state").status).toBe(status);
+    }
     w.cfg({ cloud: { url: "https://api.vernot.test", gatewayId: "gw-1" } });
     r = await run(w, { stamp: false });
     expect(byId(r, "sidecar_health")).toMatchObject({ status: "fail", fix: { env: { VERNOT_CLOUD_API_KEY: "<API key from the dashboard>" } } });

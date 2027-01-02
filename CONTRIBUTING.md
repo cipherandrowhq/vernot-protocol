@@ -56,7 +56,8 @@ The people who merge changes here apply these rules, and a reviewer may ask you 
 - **Secrets stay out of logs, errors and test fixtures.** Files that hold keys are created private (mode 0600) and replaced in one step.
 - **Untrusted input** (wire bytes, JSON, file names from a bundle) gets a size limit and strict parsing. Known classes of mistake we review for: injection, path traversal, unsafe deserialization, replay, downgrade, and timing leaks (the OWASP Top 10 and the CWE Top 25, read for a library).
 
-The threat model is in [docs/vernot/security/THREAT-MODEL.md](docs/vernot/security/THREAT-MODEL.md).
+The threat model is in [docs/vernot/security/THREAT-MODEL.md](docs/vernot/security/THREAT-MODEL.md), and the
+state diagrams in [docs/vernot/security/STATE-MACHINES.md](docs/vernot/security/STATE-MACHINES.md).
 
 ## Pull requests
 

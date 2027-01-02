@@ -71,13 +71,13 @@ test("Paddle checkout origins are allowed on /account/ only, and the strict CSP 
 const CALL = existsSync(new URL("../content/call.mjs", import.meta.url));
 test("the booking calendars may be framed on their own pages only", { skip: !CALL }, () => {
   const blocks = headers.split(/\n(?=\S)/).filter(b => /leadconnectorhq/.test(b));
-  assert.deepEqual(blocks.map(b => b.split("\n")[0]), ["/call-with-louis", "/call-with-louis.html", "/startup-call", "/startup-call.html"]);
+  assert.deepEqual(blocks.map(b => b.split("\n")[0]), ["/call-with-louis", "/call-with-louis.html", "/startup-call", "/startup-call.html", "/call-with-john", "/call-with-john.html"]);
   for (const b of blocks) {
     assert.match(b, /^\s*! Content-Security-Policy$/m, "must detach the inherited CSP");
     assert.match(b, /frame-src https:\/\/api\.leadconnectorhq\.com;/);
     assert.doesNotMatch(b.match(/script-src[^;]*/)[0], /https:/, "no script from another site");
   }
-  for (const [f, calendar] of [["call-with-louis.html", "vernot-call"], ["startup-call.html", "vernot-startup-call"]]) {
+  for (const [f, calendar] of [["call-with-louis.html", "vernot-call"], ["startup-call.html", "vernot-startup-call"], ["call-with-john.html", "vernot-call-john"]]) {
     const page = html.find(([n]) => n === f)[1];
     assert.ok(page.includes(`src="https://api.leadconnectorhq.com/widget/bookings/${calendar}"`), `${f} shows its own calendar`);
     assert.match(page, /<header class="bare-head">/);
@@ -85,10 +85,6 @@ test("the booking calendars may be framed on their own pages only", { skip: !CAL
     assert.match(page, /id="call-next" hidden>/);
     assert.doesNotMatch(page, /class="(site-head|foot foot-a)"/, "one job: no menu, search or link columns");
   }
-  const john = html.find(([f]) => f === "call-with-john.html")[1];
-  assert.match(john, /<h2>Booking opens soon<\/h2>/);
-  assert.doesNotMatch(john, /leadconnectorhq|<iframe|assets\/call\.js/, "nobody can book John until his own calendar is connected");
-  for (const f of ["search.json", "help-index.json", "llms.txt", "llms-full.txt", "sitemap.xml"]) assert.ok(!readFileSync(join(dist, f), "utf8").includes("call-with-john"), `${f} does not list John's page yet`);
 });
 
 // Cloudflare drops a _headers line over 2,000 characters, and refuses the deploy on a Worker.

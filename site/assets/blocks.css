@@ -14,6 +14,8 @@
 .btn:active{transform:translateY(1px)}
 .nav a:not(.btn){font-family:var(--mono);font-size:13px;letter-spacing:-.02em}
 .nav .tag{font-family:var(--mono)}
+.nav .gh-star{display:inline-flex;align-items:center;gap:7px}
+.nav .gh-star svg{flex:none}
 .doc h1,.doc h2,.doc h3,.pp-art h1,.pp-art h2,.pp-art h3,.pp-plain h1,.pp-plain h2,.pp-plain h3,.hero-wide h1,.pp-main h1,.pp-main h2,.pp-main h3{font-family:"Geist",ui-sans-serif,system-ui,sans-serif;font-weight:700;letter-spacing:-.03em}
 .doc h1,.pp-art h1,.pp-plain h1,.hero-wide h1{letter-spacing:-.04em;line-height:1.02}
 .vf-big{font-family:"Geist",ui-sans-serif,system-ui,sans-serif;font-weight:750;letter-spacing:-.04em;line-height:1}
@@ -263,6 +265,10 @@
   html:not([lang=en]) .search-btn :is(span,kbd),html:not([lang=en]) .nav .tag{display:none}
 }
 @media (min-width:1101px) and (max-width:1160px){.nav .tag{display:none}}
+/* the GitHub link is its mark alone where the row is tight */
+@media (min-width:1101px) and (max-width:1360px){.nav .gh-star span{display:none}}
+@media (min-width:1101px){html:not([lang=en]) .nav .gh-star span{display:none}}
+@media (min-width:1101px) and (max-width:1280px){html:not([lang=en]) .nav .gh-star{display:none}}
 
 /* Footer A, the same footer as cipherandrow.com (Louis, 16 Dec 2026): brand and four short columns,
    one line of legal; the legal text, the longer links and the languages fold away. */

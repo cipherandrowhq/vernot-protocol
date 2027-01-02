@@ -3,7 +3,7 @@
  * What connect.ts sends about one tool call: where the program runs, the words a person sees before saying yes, a
  * fingerprint only the agent can make, and the call's arguments sealed so that only the agent can open them again.
  */
-import { cleanSummary } from "./receipts/summaryLine";
+import { cleanSummary, hideCards, plainLine } from "./receipts/summaryLine";
 import { jcs } from "./mcpEnvelope";
 
 export type Env = Record<string, string | undefined>;
@@ -30,7 +30,7 @@ export function envOf(): Env {
 }
 
 /** A name people read in the dashboard: no control characters, and no colon, which separates names there. */
-export const nameOk = (x: string, max: number, or = "tool") => [...(cleanSummary(String(x)) ?? or)].slice(0, max).join("").replace(/:/g, ".").trim() || or;
+export const nameOk = (x: string, max: number, or = "tool") => [...(plainLine(String(x)) ?? or)].slice(0, max).join("").replace(/:/g, ".").trim() || or;
 
 const https = (h: string | undefined) => (h ? (/^https?:\/\//.test(h) ? h.replace(/^http:/, "https:") : `https://${h}`).replace(/\/+$/, "") : undefined);
 
@@ -166,7 +166,7 @@ export async function fingerprint(mac: CryptoKey, tool: string, args: unknown[] 
 }
 
 /** A call that waits, as only the agent can read it. `ctx`: a framework passed its own context too. */
-export interface Boxed { args: unknown[]; ctx?: true; who?: string; gaps?: number[] }
+export interface Boxed { args: unknown[]; ctx?: true; who?: string; asked?: string; gaps?: number[] }
 export async function seal(box: CryptoKey, id: string, tool: string, what: Boxed): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: utf8(`${id}\n${tool}`) }, box, utf8(JSON.stringify(what))));
@@ -199,6 +199,7 @@ export function wordsOf(args: unknown[], title: string | null, who?: string): Wo
     let value: string;
     try { value = HIDE.test(k) ? "(hidden)" : blank(v) ? "(cannot be shown)" : typeof v === "string" ? v : JSON.stringify(v, (kk, x) => (kk && HIDE.test(kk) ? "(hidden)" : blank(x) ? "(cannot be shown)" : x as unknown), 1) ?? String(v); } catch { value = "(cannot be shown)"; }
     if (fields.length >= FIELDS || left < 100) { more++; continue; }
+    value = hideCards(value);
     const most = Math.min(VALUE, left - name.length), cut = value.length > most;
     if (cut) value = value.slice(0, most);
     left -= value.length + name.length;
@@ -220,7 +221,7 @@ export function perOf(per: string | Record<string, unknown> | undefined): [strin
   return l ? [l, from] : null;
 }
 /** Who or what a call is for, as text: a name or a number, not a whole object. */
-export const readPer = (x: unknown): string | undefined => { const s = typeof x === "string" || typeof x === "number" || typeof x === "bigint" ? String(x).trim() : ""; return s ? [...s].slice(0, 100).join("") : undefined; };
+export const readPer = (x: unknown): string | undefined => { const s = typeof x === "string" || typeof x === "number" || typeof x === "bigint" ? String(x).trim() : ""; return s ? [...hideCards(s)].slice(0, 100).join("") : undefined; };
 
 /** The key's line in a .env file that nobody loaded. */
 export const keyInFile = (text: string) => /^[ \t]*(?:export[ \t]+)?(VERNOT_KEY[ \t]*=[ \t]*\S.*)$/m.exec(text)?.[1];

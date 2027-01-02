@@ -50,12 +50,19 @@ from everyone but the recipient.
 | T12 | Denial of service through costly crypto | Check framing first, decapsulate only after the signature verifies, cap the seen-set per `key_id` | 15.9 | Fuzz decoders on random bytes |
 | T13 | Unsigned attachment swapped | Only attachments whose SHA-256 and size are in signed metadata count | 15.12 | Vectors |
 | T14 | Prompt injection through a message | Out of scope for the protocol: a signature is accountability, not truth. The validators of Section 10 must not be able to change what gets signed | 10, 15.11 | Validator tests |
+| T15 | Agent does more than it was allowed, or passes on more than it got | Signed grants that only narrow down the chain, checked in full by the receiver; an unknown limit is refused | 12.8 | Delegation tests and vectors in TypeScript and Python. Not in the formal models (spec 15.13) |
+
+Exact states for T2, T10 and T15 are drawn in [STATE-MACHINES.md](STATE-MACHINES.md), with a test that walks every
+arrow.
 
 ## What VERNOT does not protect against
 
 These are limits of the design, not bugs. They are the same list as in [SECURITY.md](../../../SECURITY.md).
 
 - A stolen key, until it is revoked.
+- A restart of a receiver that keeps its records only in memory. A message can pass again inside the freshness window
+  (5 minutes by default, 24 hours at most), and `once` and `budget` limits start over. Use stores that survive a
+  restart ([R9](STATE-MACHINES.md#1-replay-protection)).
 - A false message from a legitimate signer.
 - Attachments not listed in signed metadata.
 - Side channels. `@noble/post-quantum` makes no constant-time guarantee in JavaScript (spec 15.10).

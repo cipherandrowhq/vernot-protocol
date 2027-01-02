@@ -1,5 +1,5 @@
 {
-  "src": "e10446908420",
+  "src": "954dd3495cca",
   "title": "Live view: zie een gewijzigd bericht geweigerd worden op uw eigen kaart",
   "seoTitle": "Ondertekende berichten van AI-agents live gecontroleerd: gewijzigd en herhaald wordt geweigerd",
   "description": "Live view in het VERNOT Cloud-dashboard is een kaart van uw agents, gateways en ontvangstbewijzen. Doe een test: een ondertekend bericht komt erdoor, een gewijzigde kopie en een herhaling worden geweigerd.",
@@ -13,7 +13,7 @@
     ],
     [
       "Kost een test iets?",
-      "Elke test gebruikt één ontvangstbewijs van uw maandelijkse tegoed. Testontvangstbewijzen zijn gratis: 10,000 per maand, nooit meegeteld in uw abonnement. Een account kan 5 tests per uur doen."
+      "Nee. Tests zijn gratis en tellen nooit mee in uw abonnement."
     ],
     [
       "Kan ik de berichten van mijn eigen agent controleren?",

@@ -22,6 +22,9 @@ Also listed on the [official MCP Registry](https://registry.modelcontextprotocol
 
 [![VERNOT MCP server on Glama](https://glama.ai/mcp/servers/cipherandrowhq/vernot-protocol/badges/score.svg)](https://glama.ai/mcp/servers/cipherandrowhq/vernot-protocol)
 
+Source, examples and issues are on [GitHub](https://github.com/cipherandrowhq/vernot-protocol). A star there helps other
+developers find it.
+
 ## Quickstart (5 minutes)
 
 ### 1. Add the server (1 minute)

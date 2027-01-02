@@ -34,6 +34,7 @@ export type { SpendLimitOptions, SpendAmount, SpendReason, SpendStatus } from ".
 export { canonicalJ, isCanonicalJ, parseJ } from "./canonicalJ";
 export { signJ, verifySignedJ, parseSignedJ } from "./signedJ";
 export { ReplayGuard } from "./replayGuard";
+export type { AheadLog } from "./replayGuard";
 export { StaticKeyResolver } from "./verifier";
 export type { KeyRecord, KeyResolver } from "./verifier";
 export { keyRecordProblem, revokedKeyMessage } from "./verifier";
@@ -106,7 +107,9 @@ export { signAgentCard, verifyAgentCard, cardPayload } from "./a2aCard";
 export type { SignedAgentCard, AgentCardSignature, AgentCardCheck } from "./a2aCard";
 export { issueGrant, verifyDelegation, checkMessageDelegation, encodeChain, parseChain, grantHash, scopeAllows, signWithContext, verifyWithContext, DELEGATION_META_KEY, MemoryGrantLedger, ARCHIVE_LEDGER, ledgerKey } from "./delegation";
 export { revokeGrant, verifyGrantRevocation, signGrantStatus, readGrantStatus, registryGrantStatus, staticGrantStatus, GRANT_REVOCATION_CONTEXT, GRANT_STATUS_CONTEXT } from "./grantRevocation";
-export type { GrantRevocation, GrantStatusAnswer, GrantStatusBody } from "./grantRevocation";
+export type { GrantRevocation, GrantStatusAnswer, GrantStatusBody, RegistryGrantStatusOptions } from "./grantRevocation";
+export { cloudGrantStatus, DEFAULT_GRANT_STATUS } from "./grantStatusDefault";
+export type { GrantStatusMode, CloudGrantStatusOptions } from "./grantStatusDefault";
 export { signGrantUsage, verifyGrantUsage, reportingLedger, GRANT_USAGE_CONTEXT } from "./grantUsage";
 export type { GrantUsageReport, CaveatUse } from "./grantUsage";
 export { acceptanceMessage, checkAcceptance, parseAcceptance, ACCEPT_META_KEY } from "./acceptance";
