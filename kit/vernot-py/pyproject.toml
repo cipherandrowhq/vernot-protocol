@@ -61,7 +61,7 @@ langflow = ["lfx>=1.14"]
 letta = ["letta-client>=1.12"]
 instructor = ["instructor>=1.17"]
 # Upsonic 0.77 imports OpenTelemetry without its otel extra, and does not start with sentry-sdk 3.
-upsonic = ["upsonic[otel]>=0.77", "sentry-sdk<3"]
+upsonic = ["upsonic[otel]>=0.77", "sentry-sdk<4"]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5", "mcp>=2.3", "a2a-sdk[http-server]>=1.4", "httpx>=0.27", "uvicorn", "langchain-core>=1.0", "langgraph>=1.0", "openai-agents>=0.26"]
 
 [tool.setuptools]
