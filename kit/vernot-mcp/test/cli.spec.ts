@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -145,6 +145,27 @@ describe("trace verify", () => {
     const edited = JSON.parse(JSON.stringify(full)) as Trace;
     (edited.records[0].values as any).arguments.qty = 4;
     expect((await checkTrace(edited)).ok).toBe(false);
+  });
+});
+
+describe("demo JSON output", () => {
+  it("prints one JSON result without narration", async () => {
+    const home = fresh();
+    vi.stubEnv("VERNOT_HOME", home);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      expect(await cli(["demo", "--json", "--no-save"])).toBe(0);
+      expect(log).toHaveBeenCalledTimes(1);
+      const result = JSON.parse(String(log.mock.calls[0][0]));
+      expect(result.steps).toHaveLength(6);
+      expect(result.trailOk && result.tamperCaught).toBe(true);
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+      write.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -9,7 +9,7 @@ import { sdk, trail as trailLib, env, type TrailRecord, type ToolResult } from "
 import { signingIdentity, type KeyOptions } from "./keys.js";
 import { newTrailFile, trailsDir } from "./store.js";
 
-export interface DemoOptions { fast?: boolean; save?: boolean; key?: KeyOptions; trailDir?: string; out?: Writable; color?: boolean }
+export interface DemoOptions { fast?: boolean; quiet?: boolean; save?: boolean; key?: KeyOptions; trailDir?: string; out?: Writable; color?: boolean }
 
 export interface DemoOutcome { steps: { step: string; outcome: string }[]; trailFile?: string; trailOk: boolean; tamperCaught: boolean }
 
@@ -18,7 +18,7 @@ export async function demo(o: DemoOptions = {}): Promise<DemoOutcome> {
   const color = o.color ?? ((out as { isTTY?: boolean }).isTTY === true && !process.env.NO_COLOR);
   const c = (code: string) => (s: string) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   const green = c("32"), red = c("31"), dim = c("2"), bold = c("1");
-  const line = (s = "") => out.write(s + "\n");
+  const line = (s = "") => o.quiet ? false : out.write(s + "\n");
   const pause = (ms: number) => (o.fast ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
   const steps: DemoOutcome["steps"] = [];
   const timed = async <T>(f: () => Promise<T>) => { const t0 = performance.now(); const v = await f(); return { v, ms: (performance.now() - t0).toFixed(1) }; };
