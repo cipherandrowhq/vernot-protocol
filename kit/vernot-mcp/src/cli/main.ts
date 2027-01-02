@@ -101,7 +101,7 @@ run options
 trail options: [file or dir] --port <n>
 export options: [trail file] --with-values -o <out.json>
 verify options: <trace.json> --key-id <hex>   (pin the signer you expect)
-demo options: --fast --no-save
+demo options: --fast --no-save --json
 register options: --custody resident|bound|software --custody-kind kms|hsm|secure_enclave|strongbox|tpm2
   --proof <file.json> (the hardware maker's proof), --kms aws:<key>; challenge takes --custody too
 cloud options: --name --company --building --agent-name (signup); --stamps <n> --agents <n>
@@ -164,7 +164,9 @@ export async function cli(argv: string[]): Promise<number> {
         });
       }
       case "demo": {
-        const r = await demo({ fast: p.flags.has("--fast"), save: !p.flags.has("--no-save"), key, trailDir: str(p, "--trail-dir") });
+        const json = p.flags.has("--json");
+        const r = await demo({ fast: json || p.flags.has("--fast"), quiet: json, save: !p.flags.has("--no-save"), key, trailDir: str(p, "--trail-dir") });
+        if (json) console.log(JSON.stringify(r));
         return r.trailOk && r.tamperCaught ? 0 : 1;
       }
       case "trail": {
