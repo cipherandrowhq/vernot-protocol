@@ -51,7 +51,7 @@ const SAY = {
 };
 const verdict = (id, t) => `<p class="lc-say" data-verdict="${id}"${Object.entries(SAY[id]).map(([k, s]) => ` data-${k}="${t(s)}"`).join("")}>${id === "delegation" ? t(SAY[id].over).replace("{a}", "$12,400").replace("{b}", "$10,000") : t(SAY[id].ok)}</p>`;
 const tabs = t => [
-  ["delegation", t("Delegation"), t("Send the permission with the message, even to another company."), t("Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login."),
+  ["delegation", t("Delegation"), t("Send the permission with the message, even to another company."), t("Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login."),
     range("second", t("Handed on"), 1000, 50000, 1000, 10000) + range("amount", t("Asked for"), 400, 60000, 400, 12400) + `<button type="button" class="lc-btn" data-revoke data-on="${t("Restore the agent's key")}" data-off="${t("Revoke the agent's key")}" aria-pressed="false">${t("Revoke the agent's key")}</button>`,
     `<ul class="lc-lims">${lim("first", "jane@acme", t("allows up to"), "$50,000")}${lim("second", "procurement-agent", t("hands on up to"), "$10,000")}${lim("amount", "invoice-bot", t("asks for"), "$12,400")}</ul>`, `{ ok: false, reason: "delegation_caveat" }`],
   ["handoffs", t("Handoffs"), t("Proof of every handoff, not just a log of it."), t("Each step is signed and names the one before it. Change the copy and see which record gives it away."),

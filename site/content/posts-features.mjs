@@ -121,6 +121,39 @@ await mcpServer.connect(withVernot(transport, {
 <p><a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
+  slug: "cancelled-agent-permissions-checked-by-default",
+  title: "Cancelled agent permissions are now checked by default",
+  seoTitle: "VERNOT checks for cancelled AI agent permissions by default, in Node, Python and the gateway",
+  description: "When a company cancels a permission it gave an agent, other companies' receivers now find out within about 30 seconds, with no setup. What is sent, what happens in an outage and how to turn it off.",
+  summary: "A company cancels a grant. Every receiver on the new version refuses the agent's next call, usually within 30 seconds.",
+  date: "2 January 2027",
+  tldr: `<p>A delegation grant is a signed permission one company gives an agent. It could already be cancelled early, but a receiver only found out if its developer had set up the check. Now the MCP and A2A wrappers, the Node and Python packages and the gateway ask VERNOT Cloud on their own. It needs no account or key, and one setting turns it off.</p>`,
+  faq: [
+    ["Do I need a VERNOT Cloud account?", "No. The answer is open to anyone and signed, and the packages check the signature."],
+    ["What does VERNOT Cloud see?", "The key id of whoever signed the grant, the grant's id and the address the question came from. It never gets the message."],
+    ["Does checking signatures still work offline?", "Yes. Signatures, receipts and approvals are checked on your own machine as before. Only the question of whether a grant was cancelled needs a connection."],
+    ["How do I turn it off?", "Set grantStatus to \"off\", or grant_status in Python. Then a cancelled grant works until it expires."],
+  ],
+  body: `
+<h2>What changes</h2>
+<p>Jane at Acme lets an agent pay invoices at Globex for a day. At noon she cancels that permission. Before, Globex had to have set up a status check to notice. Now Globex's receiver asks on its own, and refuses the agent's next call with <code>delegation_revoked</code>. An answer is used for about 30 seconds, so that is how long a cancelled grant can still pass.</p>
+
+<h2>If VERNOT Cloud can't be reached</h2>
+<ul>
+<li>The last answer is used until it is 5 minutes old. After that, calls under that grant are refused until there is an answer.</li>
+<li>A grant the receiver never had an answer for is refused at once.</li>
+<li>A receiver that has never reached VERNOT Cloud since it started, such as one on a closed network, works as before and logs one warning.</li>
+</ul>
+
+<h2>Choose how strict it is</h2>
+<pre><code>checkDelegation: { trustedRoots: [jane.keyId], grantStatus: "every" }</code></pre>
+<p><code>"every"</code> also refuses when VERNOT Cloud was never reached. <code>"risky"</code> asks only for A2A messages and for calls that look like they move money or can't be undone, which is a guess from names and limits. <code>"off"</code> never asks. You can also pass a function that reads your own list.</p>
+
+<h2>What it does not do</h2>
+<p>It can't undo a call that already ran, and it doesn't reach a receiver that turned it off. For a grant that moves money, add the <code>live_status</code> limit: the receiver then needs an answer no more than 5 seconds old.</p>
+<p><a href="/delegation.html#cancelled">How the check works</a></p>`,
+},
+{
   slug: "revoke-a-delegation-grant-before-it-expires",
   title: "Revoke an agent's delegation grant before it expires",
   seoTitle: "Revoke an AI agent's delegation grant mid-task, across companies, without rotating keys",
@@ -130,7 +163,7 @@ await mcpServer.connect(withVernot(transport, {
   tldr: `<p>A delegation grant ends at its expiry, at most 7 days after it starts. To end one sooner, its issuer signs a revocation and posts it to the VERNOT registry. Receivers in any company ask the registry for the grant's status before they act, so the agent's own key and its other grants keep working. It is a draft part of the spec (section 12.8.1). It stops requests that go through a receiver that checks; it does not undo what the agent already did. To stop your own agent at your gateway, VERNOT Cloud's agent controls have a kill switch.</p>`,
   faq: [
     ["Do I have to rotate the agent's key to revoke a grant?", "No. A revocation names one grant, by its issuer and id. The agent's key and every other grant stay as they are. To end everything a key issued at once, revoke the key."],
-    ["What if the registry cannot be reached?", "A receiver configured with a status source fails closed: it refuses the action. A receiver with no status source relies on the expiry alone, so keep grants short."],
+    ["What if the registry cannot be reached?", "A receiver configured with a status source fails closed: it refuses the action. With no source set, the packages and the gateway ask VERNOT Cloud, and use its last answer for up to 5 minutes if it can't be reached."],
     ["Does revoking cost anything?", "No. Posting a revocation needs no API key and is never charged. Each issuer key can record up to 1,000 new revocations in 24 hours."],
   ],
   body: `
@@ -146,23 +179,22 @@ await mcpServer.connect(withVernot(transport, {
 </ol>
 
 <h2>In code</h2>
-<pre><code>import { revokeGrant, registryGrantStatus, verifyDelegation } from "@vernotprotocol/sdk";
+<pre><code>import { revokeGrant, checkMessageDelegation } from "@vernotprotocol/sdk";
 
 // Issuer: end one grant now.
 const revocation = await revokeGrant(owner, grant, { reason: "agent loop" });
 await fetch("https://api.vernot.dev/api/vernot/grant-revocations", {
   method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(revocation) });
 
-// Receiver: ask the registry before acting. registryPublicKey is the pinned registry key.
-const grantStatus = registryGrantStatus({ baseUrl: "https://api.vernot.dev", registryPublicKey });
-const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pay_invoice", args },
-  { resolver, trustedRoots: [owner.keyId], grantStatus });
+// Receiver: VERNOT Cloud is asked before the call is accepted. Nothing to set up.
+const result = await checkMessageDelegation(msg, agent.keyId, { action: "mcp:tool:pay_invoice", args },
+  { resolver, trustedRoots: [owner.keyId] });
 // result.reason is "delegation_revoked" once the registry has the revocation.</code></pre>
 
 <h2>What it does not do</h2>
 <ul>
 <li>It cannot recall a message already sent, or undo an action a receiver already took.</li>
-<li>It only reaches receivers that check status. A receiver without a status source sees the grant until it expires.</li>
+<li>It doesn't reach a receiver that turned the check off. That one accepts the grant until it expires.</li>
 <li>A registry that is down makes a checking receiver refuse, not accept.</li>
 <li>It is a draft, so the details may change before 1.0.</li>
 </ul>`,

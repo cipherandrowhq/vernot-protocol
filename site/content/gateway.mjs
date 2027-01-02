@@ -55,12 +55,15 @@ ${tryBlocks()[3]}
 <pre><code>docker build -f kit/vernot-gateway/Dockerfile -t vernot-gateway .
 mkdir -p keys
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys" vernot-gateway keygen /keys/gateway.key
+mkdir -p state
 docker run -p 8787:8787 --user "$(id -u):$(id -g)" \\
   -v "$PWD/keys:/keys:ro" -v "$PWD/gateway.json:/etc/vernot/gateway.json:ro" \\
+  -v "$PWD/state:/state" -e VERNOT_GATEWAY_AHEAD_FILE=/state/ahead \\
   -e VERNOT_GATEWAY_CONFIG=/etc/vernot/gateway.json \\
   -e VERNOT_GATEWAY_KEY_FILE=/keys/gateway.key \\
   -e VERNOT_GATEWAY_TOKEN="$(openssl rand -hex 32)" \\
   vernot-gateway</code></pre>
+<p class="small">Keep <code>state</code> writable and on a volume that outlives the container: the gateway notes senders with a fast clock there. If it cannot write the file it warns and keeps running, and a message from such a sender could pass again after a restart. A power cut can lose the last note.</p>
 <p><code>keygen</code> prints the key id and public key to give your partner. Put theirs under <code>peers</code> in your config (${src("kit/vernot-gateway/examples/gateway.json")}). The pilot steps, with stamping and an outage test, are in ${src("kit/vernot-gateway/PILOT.md")}.</p>
 
 <h2 id="production">Production notes</h2>

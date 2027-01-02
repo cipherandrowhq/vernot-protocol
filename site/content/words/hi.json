@@ -4,7 +4,7 @@
  "Delegation": "डेलिगेशन",
  "Handoffs": "हैंडऑफ़",
  "Approvals": "मंज़ूरियाँ",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane सीमा तय करती हैं। उनका एजेंट कम सौंप सकता है, ज़्यादा कभी नहीं। दूसरी कंपनी पूरी कड़ी ऑफ़लाइन जाँचती है, बिना साझा लॉगिन के।",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane सीमा तय करती हैं। उनका एजेंट कम सौंप सकता है, ज़्यादा कभी नहीं। दूसरी कंपनी पूरी कड़ी जाँचती है, बिना साझा लॉगिन के।",
  "Handed on": "आगे सौंपा",
  "Asked for": "माँगा",
  "Revoke the agent's key": "एजेंट की कुंजी रद्द करें",

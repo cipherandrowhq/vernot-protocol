@@ -74,15 +74,27 @@ export const CLOUD_ITEMS = [
 
 const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
 
+/** 0.8.0, 2 January 2027. */
+const NEWS_080 = `<h2>Latest: 0.8.0 (2 January 2027)</h2>
+<p>0.8.0 changes no wire format. Messages signed by 0.7 and 0.8 check out with each other.</p>
+<ul>
+<li><b>Cancelled delegations are noticed by default.</b> If your code checks delegation grants, it now asks VERNOT Cloud whether each one was cancelled. It needs no account or key, and <code>grantStatus: "off"</code> (<code>grant_status="off"</code> in Python) turns it off. <a href="/delegation.html">How it works</a></li>
+<li><b>Records that survive an outage.</b> With <code>connect()</code>, what an agent tried without a connection is signed and kept, and receipts that could not be sent go out on the next run.</li>
+<li><b>Who asked.</b> <code>askedBy</code> (<code>asked_by</code>) puts the person whose request the agent works on in the record and the readable report.</li>
+<li><b>Personal details can be taken out later.</b> Switch on <code>redactable</code> in <code>connect()</code>, and the rest of the record still checks out after you remove them. It is off unless you set it.</li>
+</ul>
+<p><b>Before you update a gateway:</b> it no longer follows a redirect to another address, so check routes whose service redirects, for example to <code>www.</code>. It also limits the size and time of answers. In a container, put the file named by <code>VERNOT_GATEWAY_AHEAD_FILE</code> on a volume: with it, a restarted gateway also refuses repeats from a sender whose clock runs ahead.</p>
+<p>Fixed: odd or very deeply nested input gets a quick, clean refusal in more places, in Node and Python. <a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md">What to check when you update</a></p>
+`;
 /** 0.7.12, 1 January 2027. */
-const NEWS_0712 = `<h2>Latest: 0.7.12 (1 January 2027)</h2>
+const NEWS_0712 = `<h2>Previous release: 0.7.12 (1 January 2027)</h2>
 <p><b>Please update if you run the gateway, or read signed JSON or agent cards from others, with the Node package.</b> One very long number in a JSON message could keep the process busy for seconds or minutes, before the signature was checked. 0.7.12 reads it at once. <code>npm install @vernotprotocol/sdk@latest</code></p>
 <p>Changed: Node now refuses an encrypted message whose metadata holds a whole number beyond 2<sup>53</sup> - 1, also one sealed by an older version. Python already did. Send such a number as a string.</p>
 <p>Fixed: broken input that raised an error in Node or Python is now refused like any other bad message, and both packages give the same answer. We send the same random and broken input to both on every change to the public code.</p>
 <p>The file that <code>npx @vernotprotocol/mcp setup</code> writes for your agent now saves a readable record of each run in <code>trails/</code>, on your computer. A project that already has the file gets this when you add setup's code again.</p>
 `;
 /** 0.7.11, 1 January 2027. */
-const NEWS_0711 = `<h2>Previous release: 0.7.11 (1 January 2027)</h2>
+const NEWS_0711 = `<h2>0.7.11 (1 January 2027)</h2>
 <p>0.7.11 changes no wire format of a signed message. It adds:</p>
 <ul>
 ${AGREEMENTS ? `<li><b>Agreements in more tools.</b> The <a href="https://www.npmjs.com/package/@vernotprotocol/piece-vernot">Activepieces piece</a> has five actions to work on a signed agreement. The <a href="https://github.com/cipherandrowhq/vernot-protocol/releases/tag/v0.7.11">Claude Desktop file</a> now has settings for Agreements. In Python, <code>vernot.agreement_witness</code> lets a camera, a lock or an inspector sign that it saw a step.</li>
@@ -133,8 +145,8 @@ export const whatsNew = {
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is ${ASK_FIRST ? `0.7.12. Below it are 0.7.11, 0.7.10, 0.7.9, 0.7.8, ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${AGREEMENTS_NEWS}${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${ASK_FIRST ? NEWS_0712 + NEWS_0711 + NEWS_0710 + NEWS_079 + NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+<p class="lede">The latest release is ${ASK_FIRST ? `0.8.0. Below it are 0.7.12, 0.7.11, 0.7.10, 0.7.9, 0.7.8, ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${AGREEMENTS_NEWS}${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${ASK_FIRST ? NEWS_080 + NEWS_0712 + NEWS_0711 + NEWS_0710 + NEWS_079 + NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
 <p>0.7.6 changes no wire format. It adds:</p>
 <ul>
 <li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>

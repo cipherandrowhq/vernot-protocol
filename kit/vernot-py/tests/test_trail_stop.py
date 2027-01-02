@@ -132,14 +132,16 @@ def test_async_code_waits_without_holding_up_the_event_loop():
 
 
 def test_plain_call_inside_an_event_loop_does_not_wait_and_notices_one_call_later():
-    c = Cloud(delay=0.2)
+    c = Cloud()
+    c.hang = threading.Event()
 
     async def main():
         trail, _ = make(c)
         c.stopped = True
         t0 = time.monotonic()
-        trail.call("1", "pay", {})
-        assert time.monotonic() - t0 < 0.15
+        trail.call("1", "pay", {})  # returns while Cloud has not answered; a call that waits takes 2 seconds
+        assert time.monotonic() - t0 < 1
+        c.hang.set()
         await asyncio.sleep(0.4)
         with pytest.raises(AgentStoppedError):
             trail.call("2", "pay", {})

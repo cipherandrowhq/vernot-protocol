@@ -4,7 +4,7 @@
  "Delegation": "Делегування",
  "Handoffs": "Передачі",
  "Approvals": "Схвалення",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane задає ліміт. Її агент може передати менше, але ніколи більше. Інша компанія перевіряє весь ланцюг офлайн, без спільного входу.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane задає ліміт. Її агент може передати менше, але ніколи більше. Інша компанія перевіряє весь ланцюг без спільного входу.",
  "Handed on": "Передано",
  "Asked for": "Запитано",
  "Revoke the agent's key": "Відкликати ключ агента",

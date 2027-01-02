@@ -4,7 +4,7 @@
  "Delegation": "Delegare",
  "Handoffs": "Predări",
  "Approvals": "Aprobări",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane stabilește o limită. Agentul ei poate preda mai puțin, niciodată mai mult. Altă companie verifică tot lanțul offline, fără autentificare comună.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane stabilește o limită. Agentul ei poate preda mai puțin, niciodată mai mult. Altă companie verifică tot lanțul, fără autentificare comună.",
  "Handed on": "Predat",
  "Asked for": "Cerut",
  "Revoke the agent's key": "Revocă cheia agentului",

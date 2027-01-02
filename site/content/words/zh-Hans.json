@@ -4,7 +4,7 @@
  "Delegation": "委托",
  "Handoffs": "交接",
  "Approvals": "批准",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane 设定限额。她的智能体可以转交更少，绝不能更多。另一家公司可离线核验整条链，无需共用登录。",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane 设定限额。她的智能体可以转交更少，绝不能更多。另一家公司可以核验整条链，无需共用登录。",
  "Handed on": "转交额度",
  "Asked for": "请求金额",
  "Revoke the agent's key": "吊销智能体的密钥",

@@ -4,7 +4,7 @@
  "Delegation": "Delegatie",
  "Handoffs": "Overdrachten",
  "Approvals": "Goedkeuringen",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane stelt een limiet in. Haar agent kan minder doorgeven, nooit meer. Een ander bedrijf controleert de hele keten offline, zonder gedeelde login.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane stelt een limiet in. Haar agent kan minder doorgeven, nooit meer. Een ander bedrijf controleert de hele keten, zonder gedeelde login.",
  "Handed on": "Doorgegeven",
  "Asked for": "Gevraagd",
  "Revoke the agent's key": "Trek de sleutel van de agent in",

@@ -4,7 +4,7 @@
  "Delegation": "האצלה",
  "Handoffs": "מסירות",
  "Approvals": "אישורים",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane קובעת מגבלה. הסוכן שלה יכול להעביר הלאה פחות, לעולם לא יותר. חברה אחרת בודקת את כל השרשרת באופן לא מקוון, בלי התחברות משותפת.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane קובעת מגבלה. הסוכן שלה יכול להעביר הלאה פחות, לעולם לא יותר. חברה אחרת בודקת את כל השרשרת, בלי התחברות משותפת.",
  "Handed on": "הועבר הלאה",
  "Asked for": "התבקש",
  "Revoke the agent's key": "בטל את מפתח הסוכן",

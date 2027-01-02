@@ -27,7 +27,7 @@ export const droppedConnections = {
 <p>In Python it is <code>on_connection</code>. <code>stamper.connection</code> has the current state in both.</p>
 
 <h2>Keep waiting receipts through a restart</h2>
-<p>By default the queue is in memory, so an agent that restarts during an outage loses the receipts that were still waiting. One line keeps them on disk:</p>
+<p>With <code>connect()</code> and the file that setup writes, receipts that could not be sent wait in <code>trails/unsent</code>, and the next run of the same agent sends them. The dashboard says how many are missing. Everywhere else the queue is in memory by default, so an agent that restarts during an outage loses the receipts that were still waiting. One line keeps them on disk:</p>
 <pre><code>// TypeScript
 new Stamper({ ...options, store: fileStampStore("./stamps") });
 

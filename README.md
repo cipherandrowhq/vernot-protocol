@@ -1,4 +1,4 @@
-# VERNOT
+# VERNOT Protocol
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@vernotprotocol/sdk)](https://www.npmjs.com/package/@vernotprotocol/sdk)
@@ -55,7 +55,8 @@ Every message is signed with ML-DSA-44 (NIST FIPS 204). Private messages can als
 (X25519 + ML-KEM-768) and AES-256-GCM. [VERNOT Cloud](https://cipherandrow.com) by Cipher & Row is the optional hosted
 service: rules and approvals for what agents may do, a stop switch, undo, and receipts that prove what happened.
 
-**Contents:** [Install](#install) ·
+**Contents:** [Spec and code](#internet-draft-draft-cipherandrow-vernot-and-code) ·
+[Install](#install) ·
 [Examples](#examples) ·
 [Use it in your code](#use-it-in-your-code) ·
 [Use it from an AI agent](#use-it-from-an-ai-agent) ·
@@ -68,8 +69,10 @@ service: rules and approvals for what agents may do, a stop switch, undo, and re
 
 If VERNOT is useful to you, a star helps other developers find it.
 
-- **Spec:** `docs/spec/VERNOT-SPEC.md`, also an Internet-Draft
-  (draft-cipherandrow-vernot).
+## Internet-Draft (draft-cipherandrow-vernot) and code
+
+- **Spec:** [docs/spec/VERNOT-SPEC.md](docs/spec/VERNOT-SPEC.md), also posted to the IETF as an individual
+  Internet-Draft, [draft-cipherandrow-vernot](https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/).
 - **SDK:** TypeScript reference implementation in `src/vernot/`.
 - **Python:** a second implementation in `kit/vernot-py/`.
 - **Test kit:** positive and negative vectors in `test-vectors/`, plus a

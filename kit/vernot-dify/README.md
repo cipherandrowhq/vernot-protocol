@@ -41,6 +41,9 @@ Source: https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-d
 
 ## Tested
 
-Packaged with Dify's own CLI (0.6.20) and run by its local plugin runner with `dify_plugin` 0.11.2: the credential check,
-a signed call and result, and the refusal when a stamp is required (`tests/test_plugin.py`). Not tested inside a full
-Dify server.
+- **In a full Dify server** (self hosted Community Edition 1.21.1, 2 January 2027): version 0.1.0, installed from the
+  Marketplace, signed a tool call and its result in a published workflow run through Dify's API, with no VERNOT Cloud key.
+  The records passed a separate check outside Dify, and failed it after one date was changed. A wrong agent key was
+  refused. With **Stop if stamping fails** on and no API key, the step failed and the tool after it did not run.
+- **In Dify's own plugin runner** (`dify_plugin` 0.11.2): the same cases, and a stamping service that is down
+  (`tests/test_plugin.py`).

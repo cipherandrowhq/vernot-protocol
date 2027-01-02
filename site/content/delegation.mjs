@@ -9,11 +9,11 @@ const c = s => `<code>${s}</code>`;
 export const delegationGuide = {
   path: "delegation.html", side: true,
   title: "Delegation for AI agents: signed grants across companies",
-  description: "Let a person or company give an AI agent limited authority that another company checks offline: signed grants with amount, recipient and time limits, chains that only narrow, and clear refusal codes. Spec 12.8.",
+  description: "Let a person or company give an AI agent limited authority that another company can check: signed grants with amount, recipient and time limits, chains that only narrow, and clear refusal codes. Spec 12.8.",
   schema: ["org", "techarticle"], crumbs: [["Delegation"]],
   body: `
 <h1>Delegation</h1>
-<p class="lede">A signature says which agent sent a message. A grant says who allowed it, and within what limits. The grant rides inside the signed message, so a receiver at another company checks it offline, with no shared login and no call to anyone.</p>
+<p class="lede">A signature says which agent sent a message. A grant says who allowed it, and within what limits. The grant rides inside the signed message, so a receiver at another company checks it on its own machine, with no shared login. It asks VERNOT Cloud one thing: whether the grant was cancelled.</p>
 
 <h2>The idea in one example</h2>
 <figure class="gwf gwc" aria-label="Jane Park allows up to $50,000. procurement-agent passes on up to $10,000. invoice-bot asks for $12,400 and Globex refuses it.">
@@ -80,7 +80,11 @@ if (!r.ok) refuse(r.reason);             // e.g. delegation_caveat
 
 <h2>Revoke a grant</h2>
 <p>Three ways, from the strongest. Revoke the key that issued a grant (spec 12.4), and receivers that see the revocation refuse every chain under it with ${c("delegation_untrusted")}. Or revoke one grant: the issuer signs a revocation (<code>revokeGrant</code> in TypeScript, <code>revoke_grant</code> in Python, spec 12.8.1) and a receiver that checks grant status refuses that grant with ${c("delegation_revoked")}, with no key rotated. A grant with the <code>live_status</code> caveat makes the receiver check a fresh status every time. Another key of the same owner may sign the revocation, so a teammate can stop an agent when the person who allowed it is away. Keep grants short either way, so the worst case is bounded by their end time. A self-hosted gateway under your root key also stops on one signed revocation (<a href="${SITE.cloud}/agent-controls/kill-switch.html">kill switch</a>).</p>
-<p>Grant status comes from VERNOT Cloud (<code>registryGrantStatus</code>) or from a list you serve yourself (<code>staticGrantStatus</code>); a receiver that cannot reach either does not learn about a revocation until the grant ends. Every state a grant can be in: <a href="/security.html#state-grants">grant diagram</a>.</p>
+<h3 id="cancelled">How a receiver finds out</h3>
+<p>The MCP and A2A wrappers, ${c("checkMessageDelegation")} and a gateway that requires grants (${c("requireDelegation")}) ask VERNOT Cloud on their own, with no account or key. They send the issuer's key id and the grant's id, never the message. An answer is used for about 30 seconds. If VERNOT Cloud can't be reached, the last answer holds until it is 5 minutes old, then those calls are refused. A receiver that has never reached it since it started lets the call pass and logs a warning.</p>
+<p>To change this, set ${c("grantStatus")} (${c("grant_status")} in Python; under ${c("control")} in the gateway's ${c("gateway.json")}). ${c('"every"')} also refuses if VERNOT Cloud was never reached. ${c('"risky"')} asks only for A2A messages and for calls that look like they move money or can't be undone. ${c('"warn"')} doesn't ask, and logs that once. ${c('"off"')} doesn't ask. An older gateway never asks, and stops at start if it finds this setting: download the newest one from the dashboard first.</p>
+<p>You can also pass a source of your own, such as ${c("staticGrantStatus")} with your own list. Then VERNOT Cloud is not contacted. Packages up to 0.7.12 never ask without a source, so update them.</p>
+<p>A source of your own that can't be reached means the call is refused. Every state a grant can be in: <a href="/security.html#state-grants">grant diagram</a>.</p>
 
 <h2>Limits on use</h2>
 <p>Two more caveats (spec 12.8.2): <code>once</code>, and <code>budget</code> for a spending limit. A receiver counts them against a ledger it keeps, reserved last and atomically, so a refused call spends nothing, and a sub-agent spends from its parent grant's budget. A used-up grant is refused with ${c("delegation_exhausted")}. The count is only as shared as the receiver's ledger: use the gateway's shared ledger if more than one process receives.</p>
@@ -91,7 +95,7 @@ if (!r.ok) refuse(r.reason);             // e.g. delegation_caveat
 <h2>Not built yet</h2>
 <ul>
 <li>A shared, cross-company ledger for budgets: each receiver keeps its own.</li>
-<li>Revocation that reaches a receiver that never asks for grant status.</li>
+<li>Cancelling a grant for a receiver that turned the check off.</li>
 </ul>
 <p>The full rules are in <a href="/spec.html">the spec</a>, section 12.8. Human approvals for one action are section 12.10.</p>
 <p class="next"><a href="/security.html">Next: Security →</a></p>
