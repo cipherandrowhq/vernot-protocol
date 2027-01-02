@@ -223,7 +223,7 @@ const BACK = "The offer was taken back. Nobody is bound, and nothing is owed.";
 const CHANGED = "the other company changed something meanwhile. Read it again, then decide";
 const split = (by: string | undefined, me: Side) => `${by === me ? "this side" : "the other company"} answered twice at the same moment, from two places with one key, so the record split and can't go on. Nobody is bound. ${me === "buyer" ? "Make a new offer" : "Ask the buyer for a new offer"}, and answer it from one place`;
 /** Figures, also written out: a limit could go out in them. */
-const FIGURE = /[\p{N}.,]*\p{N}|\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b/iu;
+const FIGURE = /(?<![\p{N}.,])[\p{N}.,]*\p{N}|\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b/iu;
 
 export class Talks {
   constructor(private readonly h: TalkHost) {}

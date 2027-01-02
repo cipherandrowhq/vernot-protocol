@@ -11,6 +11,9 @@ This is the TypeScript reference implementation of VERNOT
 (draft-cipherandrow-vernot). Spec, test vectors and website:
 [vernot.dev](https://vernot.dev).
 
+Source, examples and issues are on [GitHub](https://github.com/cipherandrowhq/vernot-protocol). A star there helps other
+developers find it.
+
 ## Install
 
 ```sh

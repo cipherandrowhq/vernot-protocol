@@ -84,7 +84,7 @@ ${LIMITS}`,
   tldr: `<p>Live view is a page in the VERNOT Cloud dashboard. It draws your agents, gateways, partners and receipt log as one map and shows new activity as it happens. Press Run a test, and one message is signed, stamped and checked while you watch. Then a changed copy and a repeat are tried, and both are refused. The signatures are real ML-DSA-44, and the checks are the same as on the public site.</p>`,
   faq: [
     ["Is the test a simulation?", "The signing, the stamp and the checks are real. The test uses a throwaway key made in your browser and retires it at the end. One step is a labelled sample: a call waiting for a person, which only happens in a gateway that runs agent controls."],
-    ["Does a test cost anything?", "Each test uses one receipt from your monthly allowance. Test receipts are free: 10,000 a month, never counted in your plan. An account can run 5 tests an hour."],
+    ["Does a test cost anything?", "No. Tests are free and never count toward your plan."],
     ["Can I check my own agent's messages?", "Yes. Paste a message into the public checker on this site. It runs the same checks in your browser."],
   ],
   body: `

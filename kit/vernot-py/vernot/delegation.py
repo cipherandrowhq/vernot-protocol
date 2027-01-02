@@ -18,7 +18,7 @@ import math
 import os
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Iterable, Optional, Union
 
 from . import composite, mldsa44
@@ -29,7 +29,7 @@ from .verify import COMPOSITE, ML_DSA_44, UNAVAILABLE, KeyRecord, KeyResolver, b
 
 __all__ = [
     "GRANT_CONTEXT", "DELEGATION_META_KEY", "MAX_CHAIN", "issue_grant", "verify_delegation", "check_message_delegation",
-    "encode_chain", "parse_chain", "grant_hash", "scope_allows", "DelegationPolicy", "check_policy",
+    "encode_chain", "parse_chain", "grant_hash", "scope_allows", "DelegationPolicy", "check_policy", "check_policy_async",
     "MemoryGrantLedger", "ARCHIVE_LEDGER", "ledger_key", "static_grant_status",
 ]
 
@@ -478,9 +478,14 @@ def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, reso
 
 
 def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
-                             required: bool = False, at: Optional[int] = None, grant_status: Optional[GrantStatusCheck] = None,
+                             required: bool = False, at: Optional[int] = None, grant_status: Union[GrantStatusCheck, str, None] = None,
                              ledger: Any = None) -> dict:
-    """Checks the chain a verified message carries. With required=True a message without one fails."""
+    """Checks the chain a verified message carries. With required=True a message without one fails.
+
+    grant_status: how to learn that a grant was cancelled (spec 12.8.1): your own function, or "every", "risky", "warn" or
+    "off". Left out, VERNOT Cloud is asked, which waits for the network: in async code use check_policy_async.
+    With `at` more than 5 minutes ago, a check of an old record, it is not asked."""
+    from .grant_status_default import grant_status_for
     meta = msg.get("metadata") or {}
     if DELEGATION_META_KEY not in meta:  # present but null is malformed, as in TypeScript
         return _fail("delegation_required") if required else {"ok": True, "none": True}
@@ -490,7 +495,7 @@ def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolv
     chain = parse_chain(raw)
     if chain is None:
         return _fail("delegation_invalid", "metadata is not a grant chain")
-    return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at, grant_status, ledger)
+    return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at, grant_status_for(grant_status, action, chain, at), ledger)
 
 
 @dataclass(frozen=True)
@@ -498,8 +503,12 @@ class DelegationPolicy:
     """What a wrapper (MCP, A2A) asks of incoming messages: a grant from one of `trusted_roots`. Same as TS DelegationPolicy."""
     trusted_roots: Roots
     required: bool = True  # refuse a message that carries no chain
-    grant_status: Optional[GrantStatusCheck] = None  # spec 12.8.1
+    grant_status: Union[GrantStatusCheck, str, None] = None  # spec 12.8.1: your own function or a mode; None asks VERNOT Cloud
     ledger: Any = None  # spec 12.8.2
+
+    def __post_init__(self) -> None:
+        from .grant_status_default import check_grant_status_setting
+        check_grant_status_setting(self.grant_status)
 
 
 def check_policy(policy: DelegationPolicy, msg: dict, signer_key_id: str, action: str, args: Any, recipient: str,
@@ -509,3 +518,51 @@ def check_policy(policy: DelegationPolicy, msg: dict, signer_key_id: str, action
                                  policy.trusted_roots, required=policy.required, at=at,
                                  grant_status=policy.grant_status, ledger=policy.ledger)
     return None if d.get("ok") else d.get("reason", "delegation_invalid")
+
+
+async def check_policy_async(policy: DelegationPolicy, msg: dict, signer_key_id: str, action: str, args: Any, recipient: str,
+                             resolver: KeyResolver, at: int) -> Optional[str]:
+    """check_policy for async code: the lookup at VERNOT Cloud runs in a thread, so it never holds the event loop.
+    A source from cloud_grant_status or registry_grant_status too. Your own grant_status, resolver and ledger are still called on the loop's thread."""
+    from .grant_status_default import grant_status_for
+
+    def judge(status: Union[GrantStatusCheck, str, None]) -> Optional[str]:
+        return check_policy(replace(policy, grant_status=status), msg, signer_key_id, action, args, recipient, resolver, at)
+
+    raw = (msg.get("metadata") or {}).get(DELEGATION_META_KEY)
+    chain = parse_chain(raw) if raw is not None else None
+    own = callable(policy.grant_status) and not getattr(policy.grant_status, "blocking", False)
+    if own or chain is None:
+        return judge(policy.grant_status)
+    source = grant_status_for(policy.grant_status, {"action": action, "args": args, "recipient": recipient}, chain, at)
+    if source is None:
+        return judge("off")
+    asked: list[bool] = []
+    answers: dict[tuple[str, str], str] = {}
+
+    def known(issuer: str, grant_id: str, fresh: bool) -> str:
+        if (issuer, grant_id) not in answers:
+            asked.append(fresh)
+        return answers.get((issuer, grant_id), "unavailable")
+
+    why = judge(known)  # everything but the status and the ledger, which comes after it
+    if not asked:
+        return why
+
+    def look_up() -> None:
+        for g in chain:
+            s = answers[(g["issuer"], g["id"])] = source(g["issuer"], g["id"], asked[0])
+            if s != "active":
+                return  # refused already; the rest read as unavailable
+    await _in_thread(look_up)
+    return judge(known)
+
+
+async def _in_thread(fn: Callable[[], None]) -> None:
+    try:
+        from anyio.to_thread import run_sync
+    except ImportError:
+        import asyncio
+        await asyncio.to_thread(fn)
+    else:
+        await run_sync(fn)

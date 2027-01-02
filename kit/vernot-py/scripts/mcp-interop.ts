@@ -44,7 +44,7 @@ async function server(flags: Set<string>) {
   const k = await keys(flags);
   const t = withVernot(new LineTransport(process.stdin, process.stdout), {
     identity: k.ts, peers: k.peers, format: flags.has("json") ? "json" : "binary",
-    ...(flags.has("check") ? { checkDelegation: { trustedRoots: [k.person.keyId] } } : {}),
+    ...(flags.has("check") ? { checkDelegation: { trustedRoots: [k.person.keyId], grantStatus: "off" } } : {}),
   });
   const reply = (id: JsonRpcMessage["id"], result: Record<string, unknown>) => t.send({ jsonrpc: "2.0", id, result });
   t.onerror = (e) => process.stderr.write(`ts server: ${e.message}\n`);

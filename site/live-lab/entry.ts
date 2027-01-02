@@ -26,7 +26,7 @@ export async function createLab() {
     const resolver = new StaticKeyResolver(revoked ? all.map((r) => (r === recs.agent ? { ...r, revoked_at: new Date(Date.now() - 1000).toISOString() } as KeyRecord : r)) : all);
     const t = performance.now(), m = await vernot({ identity: globex, peers: resolver }).verify(env as never, { from: bot.keyId });
     if (!m.verified) return { ok: false, reason: m.rejectReason ?? "message", detail: "", ms: performance.now() - t };
-    const r = await checkMessageDelegation(m.msg, m.keyId, { action: ACTION, args, recipient: globex.keyId }, { resolver, trustedRoots: [jane.keyId], required: true }) as { ok: boolean; reason?: string; detail?: string };
+    const r = await checkMessageDelegation(m.msg, m.keyId, { action: ACTION, args, recipient: globex.keyId }, { resolver, trustedRoots: [jane.keyId], required: true, grantStatus: "off" }) as { ok: boolean; reason?: string; detail?: string };
     return { ok: r.ok, reason: r.reason ?? "", detail: r.detail ?? "", ms: performance.now() - t };
   }
 

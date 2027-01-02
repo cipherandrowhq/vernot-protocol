@@ -149,7 +149,7 @@ export function parseVernotFromLLM(rawText: string): ParsedVernotResult {
 
   // Strip markdown code fences
   if (cleaned.includes("```")) {
-    const match = cleaned.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    const match = cleaned.match(/```(?:json)?([\s\S]*?)```/);
     cleaned = match?.[1]?.trim() ?? cleaned.replace(/```/g, "").trim();
   }
 

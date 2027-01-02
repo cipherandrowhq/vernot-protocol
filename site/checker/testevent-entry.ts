@@ -5,9 +5,13 @@ import { createIdentity, vernot, newMessage, blindStampRequest, proveRegistratio
 
 const b64 = (b: Uint8Array) => { let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
 
-export async function prepareTestEvent(owner: string, text: string) {
+/** The account's one test agent: the same name every time, since a name stays on the account for good. */
+const testAgentName = async (owner: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`dashboard-test ${owner}`)))].slice(0, 6).map((x) => x.toString(16).padStart(2, "0")).join("");
+
+/** `otherName`: a name made up for this test, for when the account's own was stopped or is taken. */
+export async function prepareTestEvent(owner: string, text: string, otherName = false) {
   const id = await createIdentity();
-  const agentId = `dashboard-test-${[...crypto.getRandomValues(new Uint8Array(3))].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+  const agentId = `dashboard-test-${otherName ? [...crypto.getRandomValues(new Uint8Array(3))].map((x) => x.toString(16).padStart(2, "0")).join("") : await testAgentName(owner)}`;
   const pop = await proveRegistration({ public_key: id.publicKey, algorithm: id.alg, agent_id: agentId, owner, secretKey: id.secretKey });
   const env = await vernot({ identity: id, peers: [] }).sign(newMessage("agent_message", text), NQ2_BROADCAST);
   const wire = Uint8Array.from(atob(String((env as { wire?: string }).wire).replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(String((env as { wire?: string }).wire).length / 4) * 4, "=")), (c) => c.charCodeAt(0));

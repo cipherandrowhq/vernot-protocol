@@ -44,8 +44,10 @@ mkdir -p keys
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys" vernot-gateway keygen /keys/gateway.key
 
 # Serve, as the same user so it can read the key
+mkdir -p state
 docker run -p 8787:8787 --user "$(id -u):$(id -g)" \
   -v "$PWD/keys:/keys:ro" -v "$PWD/gateway.json:/etc/vernot/gateway.json:ro" \
+  -v "$PWD/state:/state" -e VERNOT_GATEWAY_AHEAD_FILE=/state/ahead \
   -e VERNOT_GATEWAY_CONFIG=/etc/vernot/gateway.json \
   -e VERNOT_GATEWAY_KEY_FILE=/keys/gateway.key \
   -e VERNOT_GATEWAY_TOKEN="$(openssl rand -hex 32)" \
@@ -227,6 +229,7 @@ it signs) to a stamp service, and keeps the receipt it gets back:
 | `VERNOT_GATEWAY_STAMP_KEY` | Your VERNOT Cloud API key. Your gateway's key must be registered on that account. |
 | `VERNOT_GATEWAY_STAMP_MODE` | `best_effort` (default): traffic never waits; stamping runs beside it and retries on 503, 429, 5xx and network errors. A stamp that still fails is queued and retried in the background (15 s, doubling, at most 15 minutes apart) until it is stamped or refused; refusals (422, 402, 401, 403) are never retried. `required`: the gateway waits for the receipt and does not send a message it could not stamp (502 `stamp_failed`); nothing is queued. |
 | `VERNOT_GATEWAY_STAMP_BLIND` | On by default: send blind requests (key_id, a 64-byte digest and the signature), so no message content leaves the gateway. `0` sends full wires, which the account must allow. A route's `"blind": true/false` overrides it. |
+| `VERNOT_GATEWAY_AHEAD_FILE` | Where to note senders whose clock runs ahead (key id and time only). Default: `ahead-<port>` in `VERNOT_GATEWAY_RECEIPT_DIR` if that is set, else the config file's name plus `.ahead-<port>`. Use one file per gateway, and set this if you change the port, so the notes are not left behind. In a container, put it on a volume. |
 | `VERNOT_GATEWAY_RECEIPT_DIR` | Keep receipts as files here (one per message), and the retry queue under `queue/`, so stamps queued during an outage survive a restart. Default: memory, lost on restart (the startup log says so). |
 | `VERNOT_GATEWAY_STAMP_RETRY_BASE_MS` | Test knob, default `15000`. The first retry delay for queued stamps; the delay doubles up to 60 times it. The pilot checks set `100` to rehearse a 10 minute outage in 4 seconds. Leave it unset in production. |
 | `VERNOT_GATEWAY_WIRE_LOG` | Off by default. A file path: append each stamped wire (base64url, with its hash, log index and time) to it as one JSON line, created owner-only. It holds message content. Embedders can pass `stamp.wireSink` instead to write wires to a bucket. While it is on, a blind stamp queued during an outage also keeps its wire in the queue entry (owner-only) until it settles. |
@@ -304,6 +307,12 @@ gateway makes, so a plugin that puts one of these paths behind its own token is 
 | `VERNOT_GATEWAY_REQUEST_TIMEOUT_MS` | `30000` | Time a client has to send the whole request. It does not limit how long the answer takes. |
 | `VERNOT_GATEWAY_KEEPALIVE_TIMEOUT_MS` | `5000` | Idle time before a keep-alive connection is closed. |
 | `VERNOT_GATEWAY_MAX_CONNECTIONS` | `2048` | Open connections at once; more are dropped. `0` = no cap. Keep it under the process's file limit. |
+| `VERNOT_GATEWAY_MAX_ANSWER_BYTES` | `16777216` | Largest answer read from a peer or a service, after unpacking (16 MiB). It holds for a whole event stream too: raise it if your agents send longer ones. |
+| `VERNOT_GATEWAY_ANSWER_TIMEOUT_MS` | `390000` | How long a whole answer may take. An event stream may take longer, as long as it is never silent for this long. |
+
+A call goes to the address of its route and nowhere else. A redirect is followed only on that same address, or from
+`http` to `https` on the same host. Any other one ends the call with `redirect_refused`, and the message names
+the route whose `url` to set to the final address. Before an update, check routes whose peer or service redirects, for example to `www.`.
 
 Bodies over 1 MiB get 413 as soon as they pass the limit. Facing the internet, put a
 reverse proxy in front that also limits connections per client.
@@ -316,7 +325,7 @@ The client address is the connection's peer. Behind a reverse proxy that is the 
 client would share one budget: set `VERNOT_GATEWAY_TRUSTED_PROXIES` to the proxy addresses
 (comma-separated IPs, no ranges). Only for a connection from one of them, the gateway counts by the
 right-most `X-Forwarded-For` entry that is not itself a listed proxy. Unset (the default), the
-header is ignored. List only proxies you run: anyone else could set the header to anything.
+header is ignored. IPv6 addresses in the same /64 count as one client. List only proxies you run: anyone else could set the header to anything.
 
 ## Audit log
 
@@ -363,7 +372,12 @@ is about 120 MB because it carries Node. It is not published anywhere. `npm run 
 ## Limits
 
 - This build keeps the replay window in memory, in one process. A restart empties it, so the gateway
-  refuses messages signed before it started (a sender retries with a fresh message). Run **one
+  refuses messages signed before it started (a sender retries with a fresh message). A sender whose clock runs
+  ahead is noted in a small file, so its messages cannot pass again after a restart either. Keep that
+  file across restarts (`VERNOT_GATEWAY_AHEAD_FILE`; the gateway warns when it cannot write it, and waits 31 seconds
+  before it starts when it cannot read it; give a liveness probe more time than that). A power cut can lose the last note. Also
+  stop the old gateway before you start the new one, and when you move from memory to saved state, leave it
+  stopped for 5 minutes: the new state does not know the earlier messages. Run **one
   replica**: with two behind a load balancer, a message one replica accepted would pass the other.
   The start-up line says `"replay_state": "memory"` and a WARNING goes to stderr. For several
   replicas, use the agent controls build (`packaging/gateway-sidecar`) with

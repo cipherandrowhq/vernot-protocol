@@ -53,7 +53,8 @@ def content_signs(content: str, body: str) -> bool:
 
 
 def refusal(rpc_id: Any, reason: str) -> dict[str, Any]:
-    return {"jsonrpc": "2.0", "id": rpc_id, "error": {"code": ERROR_CODE, "message": f"vernot: {reason}", "data": {"vernot": reason}}}
+    return {"jsonrpc": "2.0", "id": rpc_id if isinstance(rpc_id, (str, int, float)) and not isinstance(rpc_id, bool) else None,
+            "error": {"code": ERROR_CODE, "message": f"vernot: {reason}", "data": {"vernot": reason}}}
 
 
 # ─── MCP ───────────────────────────────────────────────────────────────────
@@ -390,7 +391,11 @@ def bind_a2a_message(m: dict[str, Any], verified: VernotJ, in_reply_to: Optional
     signed_id = verified["metadata"].get("a2a_message_id")
     if (signed_id != m.get("messageId") or verified["id"] == m.get("messageId")) if signed_id is not None else verified["id"] != m.get("messageId"):
         return False, "binding_mismatch"
-    if not _same(verified["metadata"], message_context(m, in_reply_to, stream)):
+    try:
+        want = message_context(m, in_reply_to, stream)
+    except (ValueError, TypeError, RecursionError):  # holds something canonical JSON can't, so nobody signed it
+        return False, "binding_mismatch"
+    if not _same(verified["metadata"], want):
         return False, "binding_mismatch"
     return _bind_parts(m.get("parts"), verified)
 

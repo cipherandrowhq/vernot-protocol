@@ -18,7 +18,7 @@ JSON-RPC error (code -32050) and never reaches the tool or the caller.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Optional
+from typing import Any, AsyncIterator, Generator, Optional
 
 try:
     import anyio
@@ -37,7 +37,7 @@ from .bindings import (
     resource_read_message, resource_result_message, tool_call_message, tool_result_message,
     TOOLS_LIST, bind_tools_list, bind_tools_list_result, tools_list_message, tools_list_result_message, unsigned_mcp_meta as _unsigned_meta,
 )
-from .delegation import DelegationPolicy, check_policy
+from .delegation import DelegationPolicy, check_policy, check_policy_async
 from .message import iso_ms
 from .sdk import Vernot, fresh_id
 
@@ -122,6 +122,24 @@ class _State:
 
     def receive(self, m: Any) -> tuple[Optional[Any], Optional[Any]]:
         """A message from the wire: (to the local session, reply straight back to the wire)."""
+        steps = self._receive(m)
+        try:
+            steps.send(check_policy(*next(steps)))
+        except StopIteration as done:
+            return done.value
+        raise RuntimeError("unreachable")
+
+    async def receive_async(self, m: Any) -> tuple[Optional[Any], Optional[Any]]:
+        """receive, without holding the event loop while VERNOT Cloud is asked about a grant."""
+        steps = self._receive(m)
+        try:
+            steps.send(await check_policy_async(*next(steps)))
+        except StopIteration as done:
+            return done.value
+        raise RuntimeError("unreachable")
+
+    def _receive(self, m: Any) -> Generator[tuple, Optional[str], tuple[Optional[Any], Optional[Any]]]:
+        """The steps of receive. Yields the arguments of a delegation check, if there is one, and is sent its answer."""
         require = self.v.require_signed
         if isinstance(m, JSONRPCRequest) and m.method in ("tools/call", RESOURCE_READ, TOOLS_LIST) and _bad_meta(dict(m.params or {})):
             return None, _refusal(m.id, "invalid_message")
@@ -144,8 +162,8 @@ class _State:
                 return None, _refusal(m.id, b)
             name, args, meta = b
             if self.check_delegation is not None:
-                why = check_policy(self.check_delegation, r.msg, r.key_id, f"mcp:tool:{name}", args, self.v.identity.key_id,
-                                   self.v.resolver, self.v.now_ms())
+                why = yield (self.check_delegation, r.msg, r.key_id, f"mcp:tool:{name}", args, self.v.identity.key_id,
+                             self.v.resolver, self.v.now_ms())
                 if why:
                     return None, _refusal(m.id, why)
             self.incoming[m.id] = (r.msg["id"], r.key_id, None)
@@ -227,7 +245,7 @@ async def with_vernot(read_stream: Any, write_stream: Any, v: Vernot, to: Option
                 if isinstance(item, Exception):
                     await in_send.send(item)
                     continue
-                local, reply = st.receive(item.message)
+                local, reply = await st.receive_async(item.message)
                 if reply is not None:
                     await write_stream.send(SessionMessage(message=reply))
                 if local is not None:

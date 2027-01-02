@@ -19,6 +19,7 @@ from .identity_file import default_identity_path, load_or_create_identity
 from .blind import BLIND_RULE_SET, blind_digest_hex, blind_stamp_request, check_blind_request
 from .a2a_card import sign_agent_card, verify_agent_card
 from .delegation import ARCHIVE_LEDGER, MemoryGrantLedger, check_message_delegation, issue_grant, verify_delegation
+from .grant_status_default import cloud_grant_status
 from .grant_revocation import read_grant_status, registry_grant_status, revoke_grant, verify_grant_revocation
 from .acceptance import ACCEPT_META_KEY, acceptance_message, check_acceptance, parse_acceptance
 from .spend_limit import SpendLimit, SpendLimitError
@@ -47,7 +48,7 @@ __all__ = [
     "BLIND_RULE_SET", "blind_digest_hex", "blind_stamp_request", "check_blind_request",
     "sign_agent_card", "verify_agent_card",
     "issue_grant", "verify_delegation", "check_message_delegation", "MemoryGrantLedger", "ARCHIVE_LEDGER",
-    "revoke_grant", "verify_grant_revocation", "read_grant_status", "registry_grant_status",
+    "revoke_grant", "verify_grant_revocation", "read_grant_status", "registry_grant_status", "cloud_grant_status",
     "acceptance_message", "check_acceptance", "parse_acceptance", "ACCEPT_META_KEY",
     "connect", "Connection", "NotDoneError", "ApprovedCall", "agent_secret",
     "SpendLimit", "SpendLimitError", "AgentStoppedError", "StopUnknownError", "ToolRefusedError", "signed_tool", "WAG_ATH_KEY", "WagCheck", "check_wag_caller", "wag_token_hash",
@@ -56,4 +57,4 @@ __all__ = [
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
     "read_proof_package", "verify_proof_package", "verify_audit_pack", "verify_audit_exports", "verify_export_folder", "check_file_anchor", "tsa_pin", "check_custody_log", "check_custody_in_feed", "custody_log_hash",
 ]
-__version__ = "0.7.12"
+__version__ = "0.8.0"

@@ -1,5 +1,5 @@
 // The runner itself, against small adapters: a good one, and the ways an adapter goes wrong.
-//   node --test conformance/run.test.mjs
+//   node --test conformance/run.nodetest.mjs
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

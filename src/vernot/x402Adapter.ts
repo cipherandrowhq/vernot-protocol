@@ -42,6 +42,8 @@ export interface RequestReceiptServerOptions {
    * The default lives in memory and refuses requests stamped before it was built, so a restart does
    * not forget them. Two costs: a paid request that arrives on a cold instance is refused and must be
    * signed again, and one from a buyer whose clock runs fast (up to 30 s) can pass twice around a restart.
+   * A guard with a `store` that survives, or with both `notBeforeMs` and an `aheadLog`, closes the second.
+   * So does `notBeforeMs: Date.now() + 30_000`, which refuses every request for the first 30 s.
    */
   replayGuard?: ReplayGuard;
   /**

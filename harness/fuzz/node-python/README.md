@@ -32,6 +32,9 @@ stop both verifiers at the door; a good one over a broken message takes them to 
 | Signed key records, revocation feed | Dates, key fields, late, repeated, reordered and damaged pages |
 | Receipt header, signed acceptance | Damaged text and fields |
 
+A last test swaps one value of each JSON input for one 100 KB long, and fails when either side takes over 20 seconds for
+all of them (about 420 inputs, 4 seconds). Comparing answers alone does not notice that one side is slow.
+
 ## What it does not show
 
 - That both are right. Two verifiers can share a mistake; the vectors, the conformance suite and the formal

@@ -24,6 +24,7 @@ import {
 } from "../a2aEnvelope";
 import { vernot, freshId, type VernotConfig, type Vernot } from "../sdk";
 import { checkMessageDelegation, type DelegationPolicy } from "../delegation";
+import { checkGrantStatusSetting } from "../grantStatusDefault";
 
 export const SEND_METHODS = new Set(["message/send", "SendMessage"]);
 export const STREAM_METHODS = new Set(["message/stream", "SendStreamingMessage"]);
@@ -84,7 +85,7 @@ async function signArtifact(v: Vernot, a: A2AArtifact, taskId: string, to: strin
 
 /** `answered`: the refusal is of a reply, so the other agent has already acted on the request. */
 const rpcError = (id: unknown, reason: string, answered = false) =>
-  ({ jsonrpc: "2.0", id: id ?? null, error: {
+  ({ jsonrpc: "2.0", id: typeof id === "string" || typeof id === "number" ? id : null, error: {
     code: VERNOT_ERROR_CODE,
     message: `vernot: ${reason}${answered ? ". The request may have run: only its answer was refused. Check before you retry." : ""}`,
     data: { vernot: reason, ...(answered ? { may_have_run: true } : {}) },
@@ -103,6 +104,19 @@ interface Hooks {
   unknown?(result: unknown): unknown;
   /** Remove a task's unsigned `history` (client, when signatures are required). */
   dropHistory?: boolean;
+}
+
+/** An object or array comes first, after any spaces and comments (a JSON5 or YAML reader skips those). */
+function startsLikeJson(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const end = s[i] === "#" || s.startsWith("//", i) ? "\n" : s.startsWith("/*", i) ? "*/" : "";
+    if (end) {
+      const at = s.indexOf(end, end === "*/" ? i + 2 : i);
+      if (at < 0) return false;
+      i = at + end.length - 1;
+    } else if (!/[\s\0\ufeff\ufffd]/.test(s[i]!)) return s[i] === "{" || s[i] === "[";
+  }
+  return false;
 }
 
 const isObj = (x: unknown): x is Json => !!x && typeof x === "object" && !Array.isArray(x);
@@ -412,7 +426,9 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
     }
     if (!isJson(res)) {
       // A send reply that is neither JSON nor a stream cannot be checked.
-      return require ? jsonResponse(rpcError(req.id, "signature_required", true), res) : res;
+      if (!require) return res;
+      void res.body?.cancel().catch(() => {});
+      return jsonResponse(rpcError(req.id, "signature_required", true), res);
     }
     const body = (await res.json()) as Json;
     return jsonResponse((await walk(body)).out, res);
@@ -423,6 +439,7 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
 
 /** Server side: verifies incoming A2A messages and signs the agent's replies, streamed or not. */
 export function withVernotA2A(handler: (req: Request) => Promise<Response> | Response, opts: A2AVernotOptions): (req: Request) => Promise<Response> {
+  checkGrantStatusSetting(opts.checkDelegation?.grantStatus);
   const v = vernot(opts);
   const require = opts.requireSigned !== false;
   // taskId -> the verified caller of the send that made the task, so task reads are signed to them.
@@ -463,8 +480,10 @@ export function withVernotA2A(handler: (req: Request) => Promise<Response> | Res
     }
     // Every POST body is read, whatever its Content-Type says: an agent may parse JSON without checking it.
     const raw = await request.arrayBuffer();
-    let parsed: unknown;
-    try { parsed = JSON.parse(new TextDecoder().decode(raw)); } catch { parsed = undefined; }
+    const text = new TextDecoder().decode(raw);
+    let parsed: unknown, judged = "";
+    // Written again here too: JSON nested too deep can be read but not written.
+    try { parsed = JSON.parse(text); judged = JSON.stringify(parsed); } catch { parsed = undefined; }
     // The signer headers are only ever set here, after a signature verifies; a caller's copies are removed.
     const rebuild = (body: string | ArrayBuffer, signer?: { keyId: string; agentId?: string; owner?: string }) => {
       const headers = new Headers(request.headers);
@@ -476,6 +495,8 @@ export function withVernotA2A(handler: (req: Request) => Promise<Response> | Res
       }
       return new Request(request.url, { method: "POST", headers, body });
     };
+    // Starts like JSON but can't be read here: a more lenient reader in the agent could find a send in it.
+    if (parsed === undefined && require && startsLikeJson(text)) return jsonResponse(rpcError(null, "invalid_message"));
     // Not JSON: it cannot be a JSON-RPC send, so it goes on byte for byte.
     if (parsed === undefined) return handler(rebuild(raw));
     const isSend = (x: unknown) => isObj(x) && typeof x.method === "string" && (SEND_METHODS.has(x.method) || STREAM_METHODS.has(x.method));
@@ -486,22 +507,22 @@ export function withVernotA2A(handler: (req: Request) => Promise<Response> | Res
     const params = req?.params as Json | undefined;
     // A task read is passed on, and the task it returns is signed to the caller of the send that made it.
     if (req && TASK_READ_METHODS.has(method)) {
-      const res = await handler(rebuild(JSON.stringify(parsed)));
+      const res = await handler(rebuild(judged));
       const streaming = method === "tasks/resubscribe" || method === "SubscribeToTask";
       return signReply(res, signer((id) => (id ? tasks.get(id) : undefined), streaming, undefined, true), streaming);
     }
     // Other methods pass, as the JSON that was judged here (one parse, so no second reading of the raw text).
-    if (!req || !isSend(req)) return handler(rebuild(JSON.stringify(parsed)));
+    if (!req || !isSend(req)) return handler(rebuild(judged));
     if (!isObj(params) || !isObj(params.message)) {
       if (require) return jsonResponse(rpcError(req.id, "signature_required"));
-      return handler(rebuild(JSON.stringify(parsed)));
+      return handler(rebuild(judged));
     }
 
     const m = params.message as unknown as A2AMessage;
     const env = m.metadata?.[A2A_META_KEY];
     if (env === undefined) {
       if (require) return jsonResponse(rpcError(req.id, "signature_required"));
-      return handler(rebuild(JSON.stringify(parsed)));
+      return handler(rebuild(judged));
     }
     const r = await v.verify(env, { anySender: true });
     if (!r.verified) return jsonResponse(rpcError(req.id, r.rejectReason ?? "bad_signature"));

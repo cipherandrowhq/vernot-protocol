@@ -68,6 +68,7 @@ if (o.owner_verified) { /* this key is listed by example.com */ }</code></pre>
 <li><b>Revoking.</b> A live message signed with a revoked or expired key is refused (<code>key_revoked</code>, <code>key_expired</code>). A revocation records <code>compromised_since</code>, the time from which the owner no longer vouches for what the key signed.</li>
 <li><b>Pulled, not pushed.</b> A verifier asks its resolver on every verification, caching at most 5 minutes, and fails closed when it cannot reach it (<code>unavailable</code>, which is retryable, not <code>key_unknown</code>, which is final).</li>
 </ul>
+<p>Every state a key can be in: <a href="/security.html#state-keys">key rotation diagram</a>.</p>
 
 <h2 id="not-yet">What does not exist yet</h2>
 <ul>

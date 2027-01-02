@@ -249,7 +249,9 @@ export async function bindA2AMessage(
   // The VERNOT id is the messageId, or (a message signed again) a fresh id with the messageId signed beside it.
   const signedId = verified.metadata.a2a_message_id;
   if (signedId !== undefined ? signedId !== m.messageId || verified.id === m.messageId : verified.id !== m.messageId) return { ok: false, reason: "binding_mismatch" };
-  if (!sameContext(verified.metadata, messageContext(m, opts.inReplyTo, opts.stream))) return { ok: false, reason: "binding_mismatch" };
+  let want: Record<string, string>;
+  try { want = messageContext(m, opts.inReplyTo, opts.stream); } catch { return { ok: false, reason: "binding_mismatch" }; } // nobody signed what canonical JSON can't hold
+  if (!sameContext(verified.metadata, want)) return { ok: false, reason: "binding_mismatch" };
   return bindParts(m.parts, verified, format);
 }
 

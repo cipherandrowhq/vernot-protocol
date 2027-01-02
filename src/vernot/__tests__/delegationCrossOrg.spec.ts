@@ -110,6 +110,18 @@ describe("grant revocation across companies (spec 12.8.1)", () => {
     const down = registryGrantStatus({ baseUrl: "https://x", registryPublicKey: reg.publicKey, fetch: (async () => { throw new Error("down"); }) as unknown as typeof fetch });
     expect(await down("b".repeat(64), "grt_9", { fresh: false })).toBe("unavailable");
   });
+
+  it("registryGrantStatus gives up after 3 seconds, on a silent registry and on an answer that never ends", async () => {
+    const reg = ml_dsa44.keygen(new Uint8Array(32).fill(7));
+    const silent = (() => new Promise(() => {})) as unknown as typeof fetch;   // does not even stop on the signal
+    const endless = (async () => new Response(new ReadableStream({ start() {} }))) as unknown as typeof fetch;
+    const began = Date.now();
+    const got = await Promise.all([silent, endless].map((fetch) =>
+      registryGrantStatus({ baseUrl: "https://x", registryPublicKey: reg.publicKey, fetch })("b".repeat(64), "grt_9", { fresh: true })));
+    expect(got).toEqual(["unavailable", "unavailable"]);
+    expect(Date.now() - began).toBeGreaterThan(2_500);
+    expect(Date.now() - began).toBeLessThan(10_000);
+  }, 15_000);
 });
 
 describe("once and budget caveats (spec 12.8.2)", () => {

@@ -3,6 +3,67 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.8.0
+
+No wire format changes. Messages signed by 0.7 and 0.8 check out with each other.
+
+### Changed
+
+- **A receiver now learns that a delegation was cancelled, without any setup** (spec 12.8.1; Node, Python and the
+  gateway). `checkMessageDelegation`, the MCP and A2A wrappers, and a gateway with `requireDelegation` ask VERNOT Cloud
+  about each grant, unless you gave them your own source. No account or key is needed. This makes a network call where
+  there was none. Set `grantStatus: "off"` (`grant_status="off"` in Python) to stop it. See [UPGRADING](UPGRADING.md).
+  - An answer is used for 30 seconds. If VERNOT Cloud stops answering, the last answer is used until it is 5 minutes
+    old, and then delegated calls are refused with `unavailable`. A grant it was never asked about is refused at once.
+  - A receiver that has not reached VERNOT Cloud since it started, such as one on a closed network, works as before and
+    says so once in its log. With `"every"` set by you, it refuses from the first call.
+  - `"risky"` asks only for A2A messages and for calls that look like they move money or can't be undone. `"warn"` doesn't ask, and logs it once.
+  - `verifyDelegation` and `verify_delegation` still make no network call.
+- `registryGrantStatus` in Node gives up on a lookup after 3 seconds (`timeoutMs`) and refuses. Before, a registry that
+  never answered could hold a call for as long as your `fetch` waits.
+- **The gateway stays on the address of a route.** A redirect is followed only on that same address, or from `http` to
+  `https` on the same host. Any other one ends the call with `redirect_refused`, and the message names the route whose
+  `url` to correct. Before you update, check routes whose service redirects, for example to `www.`.
+- **The gateway limits what it reads back**: 16 MiB for an answer, and 6.5 minutes for a whole answer or for silence in an
+  event stream. Change them with `VERNOT_GATEWAY_MAX_ANSWER_BYTES` and `VERNOT_GATEWAY_ANSWER_TIMEOUT_MS`.
+- The gateway counts IPv6 addresses in the same /64 as one client.
+- The self-hosted registry (TypeScript) refuses a revocation that moves `compromised_since` later, with `invalid_request`,
+  and handles revocations one at a time. Spec 12.3 and 12.4 say this more clearly.
+- The replay guards in both packages warn once when the window is over 5 minutes and the seen list is only in memory.
+
+### Added
+
+- `control.grantStatus` in the gateway's settings file: `"every"`, `"risky"`, `"warn"` or `"off"`. Before, the packaged
+  gateway had no way to check for cancelled grants, so it refused every grant with `live_status`.
+- `cloudGrantStatus` and `cloud_grant_status`.
+- `check_policy_async` in Python. The MCP and A2A wrappers use it, so a lookup never holds the event loop.
+- **Who asked.** `connect()` and a `Trail` take `askedBy` (`asked_by` in Python): the person whose request the agent works
+  on. The readable report names them beside who approved the call.
+- **`connect({ redactable: true })`** (`redactable=True` in Python): what goes into and comes out of each tool is kept
+  beside the signed record, so personal details can be taken out later with `redactTrail` and the rest still checks out.
+  Setup's file has the same switch, `REDACTABLE`. Only records made from then on; the default does not change.
+- The readable report joins a call that waited for a person with the run after the yes, also when that run is in another
+  file. It says who approved it and when.
+- Anything that looks like a card number is taken out of a readable summary, and out of the words of a call that waits for
+  a person, before it is sent: "(looks like a card number, ends 4242)". A safety net, not a reason to put card numbers in.
+
+### Fixed
+
+- **A gateway that keeps its replay list in memory could accept a message a second time after a restart**, if the sender's
+  clock ran up to 30 seconds ahead. It now notes such senders in a small file. In a container, put that file on a volume:
+  `VERNOT_GATEWAY_AHEAD_FILE`. If it can't read the file, it waits 31 seconds before it starts.
+- Long names, links, amounts and commands are read in step with their length. Some took seconds.
+- The A2A wrappers and x402 helpers, in Node and Python, refuse odd or very deeply nested fields instead of raising an error.
+- When signatures are required, the A2A wrappers refuse JSON they can't read instead of passing it on.
+- The MCP server hides the whole of a password that holds a comma or an escaped quote.
+- The gateway answers 400 to an MCP body that is not an object and to ids JSON-RPC does not allow.
+- **`connect()` without a connection left no record of what the agent tried.** The tool still does not run, but the try is
+  signed and kept, and its receipts go out once Cloud answers. Without a key, the try is noted in `trails/not-signed.log`.
+- **Receipts that could not be sent before a program ended were lost**, also after a 429. With `connect()` and setup's file
+  they wait in `trails/unsent`, and the next run sends them. The dashboard says how many are missing (`Vernot-Waiting`).
+- A receipt that comes after the service was down is kept beside the trail, in `late-receipts.ndjson`, and read back with
+  it, also when the next run of the program gets it. Before, the trail went on saying "pending".
+
 ## 0.7.12
 
 ### Security

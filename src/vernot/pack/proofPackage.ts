@@ -66,6 +66,8 @@ export interface ProofPackage {
   receipts: number;
   with_message: number;
   fingerprint_only: string[];
+  /** Email addresses that can be read in its messages and files. */
+  emails: string[];
   /** Messages and files you passed that match nothing here. They are not in the package. */
   unused: string[];
   warnings: string[];
@@ -184,6 +186,23 @@ function parseAbout(a: CoverAbout): CoverAbout {
   };
 }
 
+const EMAIL = /[\w.+-]{1,64}@[a-z\d-]{1,63}(?:\.[a-z\d-]{2,63})+/gi;
+/** Email addresses whoever gets the package can read, in its messages and files, so the sender hears of them first. */
+function emailsIn(items: CoverItem[], files: PackFile[]): string[] {
+  const found = new Set<string>();
+  const look = (v: unknown, depth = 0): void => {
+    if (typeof v === "string") {
+      // Words kept as JSON are read as JSON, so an escaped line break never joins an address.
+      if (depth < 32 && /^\s*[[{]/.test(v)) { try { return look(JSON.parse(v), depth + 1); } catch { /* plain text */ } }
+      for (const x of v.match(EMAIL) ?? []) found.add(x.toLowerCase());
+    }
+    else if (v && typeof v === "object" && depth < 32) for (const [k, x] of Object.entries(v)) { look(k, depth + 1); look(x, depth + 1); }
+  };
+  for (const { message: m } of items) if (m) { look(m.content); look(m.metadata); }
+  for (const f of files) { try { look(new TextDecoder("utf-8", { fatal: true }).decode(f.data)); } catch { /* not text */ } }
+  return [...found];
+}
+
 /** Builds the package. Throws when a receipt does not check out: a package that fails its own check helps nobody. */
 export async function buildProofPackage(i: ProofPackageInput): Promise<ProofPackage> {
   if (!Array.isArray(i.receipts) || i.receipts.length === 0) throw new ProofPackageError("choose at least one receipt");
@@ -247,7 +266,7 @@ export async function buildProofPackage(i: ProofPackageInput): Promise<ProofPack
   const { manifest, manifest_sha256 } = buildPackManifest(all, { generatedAt: about.generated_at, profile: PROOF_PACKAGE_FORMAT });
   return {
     files: [...all, { name: "manifest.json", data: json(manifest) }], manifest, manifest_sha256, receipts: receipts.length, with_message: wires.size,
-    fingerprint_only: items.filter((x) => !x.hasMessage).map((x) => x.name), unused, warnings: trust.warnings,
+    fingerprint_only: items.filter((x) => !x.hasMessage).map((x) => x.name), emails: emailsIn(items, files), unused, warnings: trust.warnings,
   };
 }
 

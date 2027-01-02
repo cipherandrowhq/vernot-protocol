@@ -5,8 +5,9 @@
 //   npm run harness:fuzz:python
 //   FUZZ_SCALE=20 FUZZ_SEED=7 npm run harness:fuzz:python      # 20 times as many cases, another seed
 import { describe, it, expect } from "vitest";
+import fc from "fast-check";
 import { isDeepStrictEqual } from "node:util";
-import { AREAS, makeCases } from "./node-python/cases";
+import { AREAS, longValues, makeCases, readableEdit } from "./node-python/cases";
 import { askNode, askPython, type Answer, type Request } from "./node-python/peer";
 
 const seed = Number(process.env.FUZZ_SEED ?? 20270101);
@@ -42,4 +43,24 @@ describe("Node and Python give the same answer", () => {
       expect(accepted, "no case was accepted: the generator is broken").toBeGreaterThan(0);
     }, 120_000 * Math.max(1, scale));
   }
+});
+
+// Comparing answers does not notice that both, or one, took minutes. Each input here holds one value of 100 KB.
+describe("a long value is read in step with its length", () => {
+  it("in every kind of JSON text", async () => {
+    const reqs = await longValues(seed);
+    for (const [side, ask] of [["Node", askNode], ["Python", askPython]] as const) {
+      const t = performance.now();
+      await ask(reqs);
+      expect(performance.now() - t, `${side}: ms for ${reqs.length} inputs`).toBeLessThan(20_000);
+    }
+  }, 600_000);
+});
+
+describe("the generator", () => {
+  // Signatures are random base64. Retrying until an edited text held no "NaN" never ended when one held it twice.
+  it("gives readable JSON for any signature, and gives up on an edit that is not", () => {
+    const text = '{"a":1,"sig":"xNaNxNaNx"}';
+    for (const t of fc.sample(readableEdit(text), { numRuns: 2000, seed })) expect(() => JSON.parse(t), t).not.toThrow();
+  });
 });

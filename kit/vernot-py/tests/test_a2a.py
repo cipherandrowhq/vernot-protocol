@@ -262,3 +262,109 @@ async def test_stream_with_nothing_signed_is_refused():
     only_state = [{"kind": "status-update", "taskId": "t1", "contextId": "c1", "final": True, "status": {"state": "completed"}}]
     events, _ = await call(cv, sv, to, method="message/stream", events=only_state)
     assert events[-1]["error"]["data"]["vernot"] == "signature_required"
+
+
+@pytest.mark.parametrize("body", [
+    b'{"id":' + b"1" * 5000 + b',"method":"message/send"}',      # Python's own limit on digits
+    b'{"id":' + b"[" * 100_000 + b"]" * 100_000 + b',"method":"message/send"}',
+    b'{"method":"message/send",}', b' [{"method":"message/send"}',
+    b'\x0b{"method":"message/send",}', '\u00a0{"method":"message/send",}'.encode(), b'/**/{"method":"message/send"}',
+    b'// x\n{"method":"message/send"}', b'# x\n{"method":"message/send"}', '{"method":"message/send",}'.encode("utf-16"),
+])
+async def test_json_it_cannot_read_never_reaches_the_agent(body):
+    _, sv, _ = pair()
+    seen, sent = [], []
+
+    async def agent(scope, receive, send):
+        seen.append(await receive())
+
+    async def receive():
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    async def send(ev):
+        sent.append(ev)
+    await VernotA2AMiddleware(agent, sv)({"type": "http", "method": "POST", "headers": []}, receive, send)
+    assert seen == []
+    assert json.loads(sent[-1]["body"])["error"]["data"]["vernot"] == "invalid_message"
+
+
+@pytest.mark.parametrize("body, reached", [
+    ({"id": 1, "method": ["message/send"]}, True),  # not a send, so it goes on
+    ({"id": 1, "method": "message/send", "params": {"message": {"metadata": "x"}}}, False),
+    ({"id": 1, "method": "message/send", "params": {"message": {"metadata": ["x"]}}}, False),
+    ({"id": [[1]], "method": "message/send"}, False),
+])
+async def test_odd_field_types_get_an_answer(body, reached):
+    _, sv, _ = pair()
+    seen, sent = [], []
+
+    async def agent(scope, receive, send):
+        seen.append(await receive())
+
+    async def receive():
+        return {"type": "http.request", "body": json.dumps(body).encode(), "more_body": False}
+
+    async def send(ev):
+        sent.append(ev)
+    await VernotA2AMiddleware(agent, sv)({"type": "http", "method": "POST", "headers": []}, receive, send)
+    assert bool(seen) is reached
+    if not reached:
+        answer = json.loads(sent[-1]["body"])
+        assert answer["error"]["data"]["vernot"] == "signature_required"
+        assert answer["id"] == (1 if body["id"] == 1 else None)
+
+
+@pytest.mark.parametrize("kind", ["application/json", "text/event-stream"])
+async def test_a_reply_nested_too_deep_is_refused_not_raised(kind):
+    cv, _, to = pair()
+    deep = b"[" * 100_000 + b"]" * 100_000
+    reply = deep if kind == "application/json" else b"data: " + deep + b"\n\n"
+    transport = VernotA2ATransport(cv, to, httpx.MockTransport(lambda _r: httpx.Response(200, headers={"content-type": kind}, content=reply)))
+    async with httpx.AsyncClient(transport=transport) as c:
+        r = await c.post("https://agent.example/", json={"jsonrpc": "2.0", "id": 1, "method": "message/send", "params": {
+            "message": {"messageId": "m1", "role": "ROLE_USER", "parts": [{"text": "x"}]}}})
+    assert "signature_required" in r.text or "invalid_message" in r.text
+
+
+def test_task_ids_canonical_json_cannot_hold_are_a_mismatch():
+    from vernot.bindings import bind_a2a_message
+    deep: list = []
+    for _ in range(5000):
+        deep = [deep]
+    for ids in ([2**60], deep):
+        m = {"messageId": "m1", "role": "user", "parts": [{"text": "x"}], "referenceTaskIds": ids}
+        assert bind_a2a_message(m, {"type": "task_request", "id": "m1", "metadata": {}}) == (False, "binding_mismatch")
+
+
+async def test_text_that_only_looks_a_little_like_json_still_reaches_the_app():
+    _, sv, _ = pair()
+    for body in (b"# hello", b"/start", b"// x", b"/* {", b"--b\r\n{", b"\0\0\0\0/x"):
+        seen: list = []
+
+        async def agent(scope, receive, send, seen=seen):
+            seen.append((await receive())["body"])
+
+        async def receive(body=body):
+            return {"type": "http.request", "body": body, "more_body": False}
+        await VernotA2AMiddleware(agent, sv)({"type": "http", "method": "POST", "headers": []}, receive, None)
+        assert seen == [body]
+
+
+async def test_an_answer_nested_too_deep_to_sign_is_not_sent_unsigned():
+    cv, sv, to = pair()
+
+    async def agent(scope, receive, send):
+        out = b'{"jsonrpc":"2.0","id":7,"result":{"kind":"message","messageId":"r","role":"ROLE_AGENT","parts":[{"data":' + b"[" * 3000 + b"]" * 3000 + b"}]}}"
+        await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": out})
+    wire = httpx.ASGITransport(app=VernotA2AMiddleware(agent, sv))
+    got: list = []
+
+    class Look(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request):
+            r = await wire.handle_async_request(request)
+            got.append(json.loads(await r.aread()))
+            return httpx.Response(200, json=got[-1])
+    async with httpx.AsyncClient(transport=VernotA2ATransport(cv, to=to, inner=Look())) as http:
+        await http.post(URL, json=send_req())
+    assert got[0]["id"] == 7 and got[0]["error"]["data"]["vernot"] == "invalid_message"

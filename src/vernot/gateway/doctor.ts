@@ -9,6 +9,7 @@
  * touches the machine (files, network, clock) comes in through `DoctorDeps`, so tests can fake it.
  * Secrets (the local token, the API key, the key file) never appear in a report: they are masked.
  */
+import { sqliteInMemory } from "./sqliteName";
 import { checkGatewayConfig, type GatewayRoute } from "./gateway";
 import { createIdentity, freshId, vernot, type VernotIdentity } from "../sdk";
 import { fromB64url, jcs, signedContent } from "../mcpEnvelope";
@@ -708,8 +709,8 @@ async function checkPeers(c: Ctx): Promise<Out> {
 }
 
 function checkReplay(c: Ctx): Out {
-  const state = c.deps.inProcess?.replayState ?? (c.cfg && c.cfg.state !== undefined ? "shared" : "memory");
-  if (state === "memory" && !c.deps.inProcess && ["guard", "firewall", "undo", "control"].some((k) => c.cfg && k in c.cfg)) return pass("Replay state is saved in a file beside the config if the gateway can write there (its start line says so), for one gateway. For two or more behind a load balancer, set \"state\" to a Postgres they share.");
+  const state = c.deps.inProcess?.replayState ?? (c.cfg && c.cfg.state !== undefined && !sqliteInMemory((c.cfg.state as { sqlite?: unknown } | null)?.sqlite) ? "shared" : "memory");
+  if (state === "memory" && !c.deps.inProcess && c.cfg?.state === undefined && ["guard", "firewall", "undo", "control"].some((k) => c.cfg && k in c.cfg)) return pass("Replay state is saved in a file beside the config if the gateway can write there (its start line says so), for one gateway. For two or more behind a load balancer, set \"state\" to a Postgres they share.");
   if (state === "shared") return pass("Replay state is shared, so several replicas refuse a replayed message alike.");
   return warn("Replay state is in memory, in this process only. That is right for ONE replica; behind a load balancer with two or more, a message one replica accepted would pass another.", {
     text: "Run one replica. For several, use the agent controls build with a shared state (SQLite or Postgres).", docs: DOCS.limits,

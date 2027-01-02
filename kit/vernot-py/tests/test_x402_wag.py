@@ -220,3 +220,22 @@ def test_wag_python_to_typescript(tmp_path):
     assert out["hash"] == wag_token_hash(TOKEN)
     assert out["ok"]["ok"] is True and out["ok"]["keyId"] == PY.key_id
     assert out["other_token"] == {"ok": False, "reason": "token_not_bound"}
+
+
+@pytest.mark.parametrize("ext", [None, "x", [1], {EXT_KEY: None}, {EXT_KEY: "x"}, {EXT_KEY: {"info": "x"}}, {EXT_KEY: {"info": None}}, {EXT_KEY: {"info": {"x": 2**60}}},
+                                 {EXT_KEY: {"info": {"request": "x", "response": 1, "formats": 1}}}])
+def test_a_payment_with_odd_extensions_is_refused_without_an_error(ext):
+    from vernot import x402
+    p = {"extensions": ext}
+    assert x402.request_envelope(p) is None and x402.response_envelope(p) is None
+    assert x402.echo_matches(p, {"info": {"formats": ["NQ2"]}}) is False
+    assert x402.bind_request(p, None, {}, "NQ2") == (False, "invalid_message")
+
+
+@pytest.mark.parametrize("payment", [{}, {"accepted": {}, "payload": {"x": 2**60}}, {"accepted": None}])
+def test_a_payment_it_cannot_hash_is_refused_without_an_error(payment):
+    from vernot import x402
+    facts = HttpRequestFacts("GET", "https://a.example/")
+    msg = {"type": "task_request", "content": x402.request_content(facts), "metadata": {}, "id": "1"}
+    p = {**payment, "extensions": {EXT_KEY: {"info": {"formats": ["NQ2"]}}}}
+    assert x402.bind_request(p, facts, msg, "NQ2") == (False, "binding_mismatch")

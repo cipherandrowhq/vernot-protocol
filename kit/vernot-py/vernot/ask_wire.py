@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from .jcs import jcs
-from .summary import clean_summary
+from .summary import clean_summary, hide_cards, plain_line
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ class Place:
 
 def name_ok(x: Any, most: int, other: str = "tool") -> str:
     """A name people read in the dashboard: no control characters, and no colon, which separates names there."""
-    return (clean_summary(str(x)) or other)[:most].replace(":", ".").strip() or other
+    return (plain_line(str(x)) or other)[:most].replace(":", ".").strip() or other
 
 
 def _https(h: Optional[str]) -> Optional[str]:
@@ -201,19 +201,24 @@ def fingerprint(mac: bytes, tool: str, args: Optional[dict[str, Any]], call_id: 
     return b64url(hmac.new(mac, what.encode("utf-8", "surrogatepass"), hashlib.sha256).digest())
 
 
-def seal(box: bytes, call_id: str, tool: str, args: dict[str, Any], who: Optional[str] = None) -> str:
+def seal(box: bytes, call_id: str, tool: str, args: dict[str, Any], who: Optional[str] = None, asked: Optional[str] = None) -> str:
     iv = os.urandom(12)
-    what = {"args": [args], **({} if who is None else {"who": who})}
+    what = {"args": [args], **({} if who is None else {"who": who}), **({"asked": asked} if asked else {})}
     return b64url(iv + AESGCM(box).encrypt(iv, json.dumps(what).encode(), f"{call_id}\n{tool}".encode()))
 
 
 def open_box(box: bytes, call_id: str, tool: str, sealed: str) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     """The arguments and who the call is for. Raises when the box was made by someone else, or for another call.
     No arguments: made by a TypeScript program whose tool takes them in another way, so only that can run it."""
+    return open_asked(box, call_id, tool, sealed)[:2]
+
+
+def open_asked(box: bytes, call_id: str, tool: str, sealed: str) -> tuple[Optional[dict[str, Any]], Optional[str], Optional[str]]:
+    """The same, and who asked the agent."""
     b = unb64url(sealed)
     got = json.loads(AESGCM(box).decrypt(b[:12], b[12:], f"{call_id}\n{tool}".encode()))
-    args = got["args"]
-    return (args[0] if len(args) == 1 and isinstance(args[0], dict) else None), got.get("who")
+    args, asked = got["args"], got.get("asked")
+    return (args[0] if len(args) == 1 and isinstance(args[0], dict) else None), got.get("who"), asked if isinstance(asked, str) else None
 
 
 _HIDE = re.compile(r"pass(word|code|phrase)|secret|token|api[_-]?key|authorization|cookie|card[_-]?number|cvv|cvc|ssn", re.I)
@@ -265,7 +270,7 @@ def words_of(args: Mapping[str, Any], title: Optional[str], who: Optional[str] =
                 value = json.dumps(_hidden(v), indent=1, ensure_ascii=False, default=lambda y: _hidden(_shown(y))) if v is None or isinstance(v, (Mapping, list, tuple, bool, int, float)) else str(v)
             except Exception:
                 value = "(cannot be shown)"
-        value = value.encode("utf-8", "replace").decode()
+        value = hide_cards(value.encode("utf-8", "replace").decode())
         if len(fields) >= _FIELDS or left < 100:
             more += 1
             continue
@@ -307,7 +312,7 @@ def per_of(per: Any) -> Optional[tuple[str, Any]]:
 def read_per(x: Any) -> Optional[str]:
     """Who or what a call is for, as text: a name or a number, not a whole object."""
     s = str(x).strip() if isinstance(x, (str, int, float, uuid.UUID)) and not isinstance(x, bool) else ""
-    return s[:100] or None
+    return hide_cards(s)[:100] or None
 
 
 def key_in_file(text: str) -> Optional[str]:

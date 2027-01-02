@@ -68,7 +68,7 @@ async function server(flags: Set<string>) {
   const k = await keys(flags);
   const handler = withVernotA2A(agent(), {
     identity: k.ts, peers: k.peers, format: flags.has("json") ? "json" : "binary",
-    ...(flags.has("check") ? { checkDelegation: { trustedRoots: [k.person.keyId] } } : {}),
+    ...(flags.has("check") ? { checkDelegation: { trustedRoots: [k.person.keyId], grantStatus: "off" } } : {}),
   });
   const srv = createServer(async (req, res) => {
     const chunks: Buffer[] = [];

@@ -37,6 +37,10 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Spending limit (`spendLimit` / `SpendLimit`), alone or on a trail | — | ✅ | ✅ | Same codes, sentences and saved total: `src/vernot/__tests__/spendLimit.spec.ts`, `tests/test_spend_limit.py` |
 | Tools that never run without word from Cloud (`blockIfUnsure` / `block_if_unsure`) on a trail and in `connect()` | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `connect.spec.ts`, `tests/test_trail_stop.py`, `test_connection.py` |
 | Which two receipts belong to a call in `connect()` | — | ✅ | ✅ | Same field (`receipts`): `src/vernot/__tests__/connect.spec.ts`, `tests/test_connection.py` |
+| Who asked for a call (`askedBy` / `asked_by`) in `connect()` | — | ✅ | ✅ | Same field in the record: `src/vernot/__tests__/connect.spec.ts`, `tests/test_connection.py` |
+| Tries without a connection or a key, unsent receipts kept (`trails/unsent`), `redactable` in `connect()` | — | ✅ | ✅ | Same files and words, one queue file in Python and one per stamp in Node: `src/vernot/__tests__/connectOffline.node-test.ts`, `tests/test_connection.py` |
+| Receipts that come after a trail is closed (`late-receipts.ndjson`) | — | ✅ | ✅ | Same file and lines: `src/vernot/__tests__/lateReceipts.node-test.ts`, `lateReceipts.spec.ts`, `tests/test_late_receipts.py` |
+| Card numbers taken out of a waiting call and a readable line | — | ✅ | ✅ | Same digits hidden: `src/vernot/__tests__/hideCards.spec.ts`, `tests/test_hide_cards.py` |
 | Stop from the dashboard (`stopCheck` / `stop_check`) on a trail | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `tests/test_trail_stop.py` |
 | Coding agent trails (`vernot hooks`): Claude Code, Codex, GitHub Copilot CLI, Cursor, OpenCode, OpenClaw | — | — | ✅ | Python only. `tests/test_hooks.py`, `tests/test_hooks_agents.py` |
 | Framework trails: Vercel AI SDK | — | ✅ | — | TypeScript only (`vernotTools`, and `vernotModel` for model answers, unreleased), `src/vernot/__tests__/vercelAi.spec.ts`, `vercelAiModel.spec.ts` |
@@ -45,6 +49,7 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | WAG binding (`checkWagCaller` / `check_wag_caller`) | WAG draft | ✅ | ✅ | `tests/test_x402_wag.py`: same token hash, each side checks the other's bound message |
 | Commerce evidence: AP2 mandates and receipts, UCP checkout cosigning, ACP request signatures, x402 evidence, witnessed records (`vernot.commerce`) | commerce | ✅ | ✅ | `tests/test_commerce_interop.py`: each language verifies the other's AP2 chains, receipts, UCP checkouts (ES256 + VERNOT cosignature), ACP signatures and witnessed records, and both write byte-identical evidence for the same artifact |
 | Delegation grants | 12.8 | ✅ | ✅ | `scripts/delegation-interop.ts` |
+| Cancelled grants checked by default (`grantStatus` / `grant_status`) | 12.8.1 | ✅ | ✅ | `grantStatusDefault.spec.ts`; `tests/test_grant_status_default.py` |
 | Grant revocation, `once`, `budget` and `live_status` caveats | 12.8.1, 12.8.2 | ✅ | ✅ | `conformance/vectors/delegation-verify.json` (both languages); `tests/test_delegation_cross_org.py` |
 | Signed acceptance (`vernot.accepts`) | 12.12 | ✅ | ✅ | `conformance/vectors/acceptance-check.json` (both languages); `tests/test_delegation_cross_org.py` |
 | SPIFFE caller check, owner domain document | 12.7 | ✅ | ✅ | Unit tests in each language |

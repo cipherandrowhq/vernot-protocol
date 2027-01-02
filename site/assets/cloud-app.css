@@ -216,7 +216,7 @@ td.acts,td:last-child .btn{white-space:nowrap}
 /* tags inside tables and finished steps are plain text */
 .dash td .tag,.dash td .tag.on{border:0;background:none;padding:0;color:var(--soft);font-size:14px}
 .dash .steps li.done h3 .tag{display:none}
-/* row actions: quiet text buttons; destructive ones turn red only on hover */
+/* row actions: quiet text buttons; destructive ones are red words, with no frame */
 .dash td .btn.small{border-color:transparent;background:transparent;color:var(--soft);min-height:30px;padding:0 8px}
 .dash td .btn.small:hover{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
 .dash td .btn.danger.small:hover{background:color-mix(in srgb,var(--stop) 8%,transparent);color:var(--stop)}
@@ -957,6 +957,8 @@ html.vt-page{view-transition-name:none}
 .dash .set-b p{max-width:62ch;line-height:1.5}.dash .set-b .hint{font-size:14px}
 .dash .set-b .choice{margin:0;padding:14px 0;gap:12px}.dash .set-b>.choice:first-child,.dash .set-b form>.choice:first-child,.dash .set-b legend+.choice{padding-top:0}.dash .set-b .choice:last-of-type{padding-bottom:0}
 .dash .set-b .choice>span>span{font-size:14px;line-height:1.5}
+/* Labels beside an option's name sit on its line, all at one height. */
+.dash .set-b .choice b>.tag{display:inline-block;margin:-3px 0 -3px 6px;padding:1px 9px;font-size:12.5px;font-weight:500;line-height:1.5;vertical-align:middle}
 .dash .set-b fieldset{border:0;padding:0;margin-inline:0;min-width:0}.dash .set-b legend{padding:0;margin:0 0 12px;font-size:14px;font-weight:500;color:var(--soft)}
 .dash .set-b form>*{margin-block:0}.dash .set-b .choice+.choice{margin-top:0!important}.dash .set-b form>*+*{margin-top:16px}.dash .set-b form.inline>*+*{margin-top:0}
 .dash .set-b .field{margin-bottom:0}
@@ -1258,7 +1260,7 @@ html.vt-page{view-transition-name:none}
 .dash details.more>div{padding:6px 0 2px;color:var(--soft);font-size:14px;line-height:1.55;max-width:62ch}
 .dash details.more>div p{margin:0;color:inherit;font-size:inherit;line-height:inherit;max-width:none}.dash details.more>div p+p{margin-top:8px}
 .dash details.more code{overflow-wrap:anywhere;white-space:normal}
-.dash .choice+details.more{margin:0 0 6px 28px}
+.dash .choice+details.more{margin:0 0 6px 28px}.dash .set-b .choice:last-of-type+details.more{margin-top:12px}
 .dash .set-f>.btns:only-child{margin-left:auto}
 @media(max-width:960px){.dash details.more>summary{min-height:32px}}
 /* First sign in: agree to the terms. One calm card over a blank page. */
@@ -1419,6 +1421,15 @@ html.vt-page{view-transition-name:none}
    sentence keep their underline instead. Touch screens have no pointer, so a tap leaves nothing shaded. Test: portal-hover. */
 :root{--hov:color-mix(in srgb,var(--ink) 5%,transparent)}
 :is(.dash,dialog) :is(summary:not(.btn),.choice,.pg-tabs a,.sec-tabs button,.lv-mode button,.sel-btn,select),.app-bar .vj-btn,.demo select,.side nav a,.app-bar nav a,.dash tr.click td,.acc-t tr[data-acc] td{transition:background-color var(--wash,.2s) ease-out,box-shadow var(--wash,.2s) ease-out,color var(--wash,.2s) ease-out,border-color .2s ease-out}
+/* An option's shade: 10px round its words on every side, so it stays between the lines above and below. The first option in a
+   box has no space of its own above, and the last none below, so there it reaches out instead. One with a border fills it. */
+.dash label.choice{position:relative;isolation:isolate}
+.dash label.choice::before{content:"";position:absolute;z-index:-1;inset:var(--up,4px) var(--side,-10px) var(--down,4px);border-radius:8px;transition:background-color var(--wash,.2s) ease-out}
+.dash .set-b>.choice:first-child,.dash .set-b form>.choice:first-child,.dash .set-b legend+.choice{--up:-10px}
+.dash .set-b .choice:last-of-type{--down:-10px}
+.dash :is(.modes,.gw-detail) .choice{--side:-4px}.dash .modes .choice{align-self:start}
+.dash :is(.ak-show,.ak-which,.ak-opts,.af-when,.cx-what,.cx-modes,.cx-in) .choice{--up:0px;--down:0px;--side:0px}
+.dash .scroll:has(td>.choice){margin-inline:-10px;padding-inline:10px}
 .dash a.vf-node{transition:background-color var(--wash,.2s) ease-out,border-color .16s var(--ease),box-shadow .2s,transform .2s}
 @media(hover:hover) and (pointer:fine){
 :is(a,button,summary,label,select,tr):hover{--wash:.06s} /* on almost at once, off slowly */
@@ -1426,9 +1437,14 @@ html.vt-page{view-transition-name:none}
 .side nav a:not([aria-current=page]):hover,.app-bar nav a:hover,.tabs button:not([aria-selected=true]):hover,.dash .page .ov-tiles a.ov-tile:hover,.dash .ov-feed li>a:hover,.fixp-open:hover,.act button:hover{background:var(--hov)}
 .dash tr.click:hover td,.acc-t tr[data-acc]:not(.acc-sel):hover td{background:var(--hov)}
 .acc-t tr.acc-sel:hover td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-/* Folds and options have no edge of their own, so the shade reaches a little past the words. */
-:is(.dash,dialog) summary:not(.btn,.acct>summary):hover{background-color:var(--hov);box-shadow:0 0 0 6px var(--hov);border-radius:4px}
-.dash label.choice:hover{background-color:var(--hov);box-shadow:0 0 0 8px var(--hov);border-radius:2px;border-color:transparent}
+/* Folds have no edge of their own, so the shade reaches a little past the words at the sides. Above and below it stops
+   short of the line or the words next to it. Test: portal-hover-fit. */
+:is(.dash,dialog) summary:not(.btn,.acct>summary){clip-path:inset(var(--fold-y,-2px) -6px round 6px)}
+:is(.help-q,.rl-i){--fold-y:0px}
+:is(.dash,dialog) summary:not(.btn,.acct>summary):focus-visible{clip-path:none}
+:is(.dash,dialog) summary:not(.btn,.acct>summary):hover{background-color:var(--hov);border-radius:4px}
+:is(.dash,dialog) summary:not(.btn,.acct>summary):hover:not(:focus-visible){box-shadow:0 0 0 6px var(--hov)}
+.dash label.choice:hover::before{background-color:var(--hov)}
 dialog .choice:hover{background-color:color-mix(in srgb,var(--ink) 5%,var(--bg))}
 :is(.sheet,.ex-in) .x:hover{background:var(--hov);border-radius:8px;color:var(--ink)}
 .fb-kind:hover input:not(:checked)+span{background:var(--hov)}
@@ -1441,7 +1457,7 @@ dialog .choice:hover{background-color:color-mix(in srgb,var(--ink) 5%,var(--bg))
 .codebox .btn:hover{background:color-mix(in srgb,var(--code-ink) 14%,var(--code))!important}
 :is(.linkbtn,.link-btn):hover{text-decoration-thickness:2px}
 }
-@media(prefers-reduced-motion:reduce){:is(.dash,dialog) :is(summary:not(.btn),.choice,.pg-tabs a,.sec-tabs button,.lv-mode button,.sel-btn,select),.app-bar .vj-btn,.demo select,.dash a.vf-node,.side nav a,.app-bar nav a,.dash tr.click td,.acc-t tr[data-acc] td{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(.dash,dialog) :is(summary:not(.btn),.choice,.pg-tabs a,.sec-tabs button,.lv-mode button,.sel-btn,select),.app-bar .vj-btn,.demo select,.dash label.choice::before,.dash a.vf-node,.side nav a,.app-bar nav a,.dash tr.click td,.acc-t tr[data-acc] td{transition:none}}
 /* Inline code keeps the full ink, so it stays readable on its grey chip inside quiet text. */
 .dash :is(p,.hint,small,li) code:not(pre code){color:var(--ink)}
 /* Receipts: on a phone the proof sits below the list, so it carries its own way back. */
@@ -1559,6 +1575,13 @@ html:is(.vt-page,.vf-morph) .ph-bar{view-transition-name:ph-bar}
 .rc-num{display:block;margin-top:2px;color:var(--soft);font:400 12.5px/1.4 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
 /* On a phone the test message shows the four checks that matter, so the verdict and the signature fit on one screen. */
 @media(max-width:640px){#tryOut .try-card .checklist li:nth-child(-n+2){display:none}}
+
+/* What stops or deletes is red at rest too, so it can be told apart without pointing at it. */
+.btn.ghost.danger{color:var(--stop);border-color:color-mix(in srgb,var(--stop) 40%,transparent)}
+.dash td .btn.danger.small,.dash td .btn.danger.small:hover,.dash td .btn.ghost.small.ac-stop{color:var(--stop)}
+.btn.danger.ac-halt{border-color:color-mix(in srgb,var(--stop) 45%,transparent);font-weight:600}
+.btn.danger.ac-halt::before{content:"";width:8px;height:8px;margin-right:7px;border-radius:2px;background:currentColor}
+.btn.danger.ac-halt:hover{background:var(--stop);border-color:var(--stop);color:light-dark(#fff,#1a0800)}
 
 /* A press away from final: solid red, with or without a mouse, and wide enough from the start that the row does not move. */
 .dash .btn.danger[data-sure="1"],.dash td .btn.danger.small[data-sure="1"]{background:var(--stop);border-color:var(--stop);color:light-dark(#fff,#1a0800)}

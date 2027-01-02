@@ -24,11 +24,14 @@ import type { VernotJ } from "../core";
 import { vernot, freshId, type VernotIdentity, type Vernot, type WireFormat } from "../sdk";
 import { StaticKeyResolver, type KeyRecord, type KeyResolver } from "../verifier";
 import type { DelegationGrant, DelegationPolicy } from "../delegation";
-import { ReplayGuard } from "../replayGuard";
+import { ReplayGuard, type AheadLog } from "../replayGuard";
 import { jcs, signedContent, contentSigns, b64url, fromB64url } from "../mcpEnvelope";
 import { isIJsonValue, parseIJson } from "../ijson";
 import { neverSent } from "../netErrors";
+import { passesInit, takesInit } from "../freshConnection";
 import { bytesToHex } from "../codebook";
+import { ANSWER_TIMEOUT_MS, AnswerRefused, limitAnswers, MAX_ANSWER_BYTES, type AnswerLimits } from "./answers";
+import { keepHome } from "./redirects";
 import { VernotMcpTransport, type JsonRpcMessage, type McpTransport } from "../wrap/mcp";
 import { vernotFetch, withVernotA2A, SIGNER_HEADERS } from "../wrap/a2a";
 import { GatewayStamper, ownEnvelopes, stampable, type StampConfig, type StampRecord } from "./stamp";
@@ -124,12 +127,20 @@ export interface GatewayConfig {
   format?: WireFormat;
   /** Share one across replicas (spec 11.2). Default: in memory. */
   replayGuard?: ReplayGuard;
+  /** Set with a replayGuard whose seen-set does not outlive this process, so the start line says so. */
+  replayInMemory?: boolean;
+  /** For the default in-memory guard: where to keep senders with a fast clock, so a restart knows them. */
+  aheadLog?: AheadLog;
   audit?: (e: AuditEvent) => void;
   fetch?: typeof fetch;
   /** Stamp what this gateway signs. Needs format "binary". */
   stamp?: StampConfig;
   /** Largest request body read. Default 1 MiB. */
   maxBodyBytes?: number;
+  /** Largest answer read from a peer or a service, unpacked. Holds for a whole event stream too. Default 16 MiB. */
+  maxAnswerBytes?: number;
+  /** How long a whole answer may take; for an event stream, how long it may be silent. Default 390000 (6.5 minutes). */
+  answerTimeoutMs?: number;
   /**
    * Check, before the first tool call on an MCP out route, that the far end refuses unsigned calls or signs its answers, so an
    * ordinary MCP server behind that address never runs a tool whose answer is then refused. Default false; runGateway sets it.
@@ -252,12 +263,18 @@ export interface GatewayInboundResult {
   rpc?: JsonRpcMessage;
 }
 
+/** What a response answers. The body of `req` is read already. */
+export interface GatewayAsked { rpc: JsonRpcMessage; req: Request }
+export type GatewayStopped = GatewayOutboundResult & { response: Response };
+
 /**
  * An extension of the gateway. Every hook is optional and runs in plugin order. Audit events
  * from plugins carry ids and hashes, never content.
  */
 export interface GatewayPlugin {
   name: string;
+  /** Set when this plugin brings a replay seen-set that outlives the process. */
+  sharedReplay?: boolean;
   /** Rewrites the config before it is checked. May throw to refuse a config. */
   configure?(c: GatewayConfig): GatewayConfig;
   /** Called once when the gateway is built. */
@@ -270,8 +287,8 @@ export interface GatewayPlugin {
   /** Runs once for every call this plugin's `outbound` saw, after the call ended however it ended. A sent A2A call is always `unknown`. */
   settled?(call: GatewayOutboundCall, outcome: SendOutcome): Promise<void>;
   inbound?(call: GatewayInboundCall): Promise<GatewayInboundResult | void>;
-  /** Sees a route's response before it is returned, and may replace it (for example to end a stream early). */
-  response?(res: Response, route: GatewayRoute): Response | Promise<Response>;
+  /** Sees a route's response before it is returned, and may replace it (for example to end a stream early), or stop it with a refusal. `asked`: the JSON-RPC message it answers, on an MCP or A2A route. */
+  response?(res: Response, route: GatewayRoute, asked?: GatewayAsked): Response | GatewayStopped | Promise<Response | GatewayStopped>;
   /**
    * POST paths this plugin serves without any token (signature-checked only). A server in front
    * should rate-limit them per client and cap their body size.
@@ -293,21 +310,26 @@ const te = new TextEncoder();
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
-const problem = (status: number, code: string) => json({ error: code }, status);
+const problem = (status: number, code: string, why?: unknown) => json({ error: code, ...told(code, why) }, status);
+/** What to do about a refused redirect, for whoever runs the gateway. */
+const told = (code: string, why: unknown) => (code === "redirect_refused" && why instanceof Error ? { message: why.message } : {});
 /** A refusal after the call was sent: the far end may already have acted on it. */
 /** Refusals a far gateway makes before the call goes on to its tool or agent. */
 const cameBefore = (code: unknown): boolean => code === "revocations_unavailable" || code === "stop_state_unavailable";
 const plainObject = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {});
-const mayHaveRun = (status: number, code: string) => json({ error: code, may_have_run: true }, status);
+const mayHaveRun = (status: number, code: string, why?: unknown) => json({ error: code, ...told(code, why), may_have_run: true }, status);
 const ANSWER_NOT_IJSON = "answer_not_ijson";
+const unsignable = (e: unknown): boolean => e instanceof RangeError && e.message.startsWith("not_ijson");
 /** The service acted, but its answer cannot be signed as written. */
 const answerUnsignable = (id: unknown): JsonRpcMessage => ({ jsonrpc: "2.0", id: id ?? null, error: { code: -32050, message: `vernot: ${ANSWER_NOT_IJSON}. The call ran. Its answer holds a whole number above 9007199254740991 or broken text, so it could not be signed: the service must send that number as text. Do not retry.`, data: { vernot: ANSWER_NOT_IJSON, may_have_run: true } } }) as JsonRpcMessage;
 /** Signed statuses that say the service turned the request down. 408, 409 and 425 are left out: they can follow an attempt. */
 const TURNED_DOWN = new Set([400, 401, 402, 403, 404, 405, 406, 413, 415, 422, 429]);
 /** Where a route writes how its call ended. */
 interface Sent { outcome: SendOutcome }
+const notTaken = (e: unknown): string | null => (e instanceof AnswerRefused ? e.code : null);
 const unreachable = (e: unknown) => {
-  return neverSent(e) ? problem(502, "peer_unreachable") : mayHaveRun(502, "peer_unreachable");
+  const code = notTaken(e) ?? "peer_unreachable";
+  return neverSent(e) ? problem(502, code) : mayHaveRun(502, code, e);
 };
 
 async function sha256Bytes(b: Uint8Array): Promise<string> {
@@ -332,6 +354,17 @@ async function readBody(req: Request, max: number): Promise<string | null> {
   const buf = new Uint8Array(await req.arrayBuffer());
   return buf.length > max ? null : new TextDecoder().decode(buf);
 }
+
+function answerLimits(c: GatewayConfig): AnswerLimits {
+  for (const k of ["maxAnswerBytes", "answerTimeoutMs"] as const) {
+    const n = c[k];
+    if (n !== undefined && !(Number.isInteger(n) && n > 0 && n < 2 ** 31)) throw new Error(`gateway: ${k} must be a whole number from 1 to 2147483647`);
+  }
+  return { maxBytes: c.maxAnswerBytes ?? MAX_ANSWER_BYTES, timeoutMs: c.answerTimeoutMs ?? ANSWER_TIMEOUT_MS };
+}
+
+/** JSON-RPC 2.0 allows a string, a number or null. Anything else could be nested too deep to write into an answer. */
+const goodId = (id: unknown): boolean => id === undefined || id === null || typeof id === "string" || typeof id === "number";
 
 /** Checks a config and throws on the first problem. */
 export function checkGatewayConfig(c: GatewayConfig): void {
@@ -437,9 +470,14 @@ function outboundCall(r: GatewayRoute, req: Request, text: string): GatewayOutbo
   return { route: r, req, text, body, method, tool, payload: tool !== undefined ? p.arguments ?? {} : m.params ?? null, rpcId: m.id };
 }
 
+const rpcOf = (text: string): JsonRpcMessage | undefined => {
+  try { const m = JSON.parse(text) as unknown; return m && typeof m === "object" && !Array.isArray(m) ? m as JsonRpcMessage : undefined; } catch { return undefined; }
+};
 const methodOf = (text: string): string => {
   try { const m = (JSON.parse(text) as { method?: unknown } | null)?.method; return typeof m === "string" ? m : ""; } catch { return ""; }
 };
+
+const idOf = (text: string): unknown => { try { return (JSON.parse(text) as { id?: unknown } | null)?.id; } catch { return null; } };
 
 /** MCP headers a gateway passes through in both directions. */
 const MCP_HEADERS = ["mcp-session-id", "mcp-protocol-version"];
@@ -447,15 +485,22 @@ const pick = (h: Headers, names: string[]) => Object.fromEntries(names.flatMap((
 
 export function createGateway(config: GatewayConfig): GatewayHandler {
   const plugins = config.plugins ?? [];
+  const limits = answerLimits(config);
+  // Under the plugins too, as one of them may read a whole answer itself.
+  const net = config.fetch ?? fetch, limited = limitAnswers(keepHome(net), limits);
+  config = { ...config, fetch: takesInit(net) ? passesInit(limited) : limited };
   for (const p of plugins) if (p.configure) config = p.configure(config);
   checkGatewayConfig(config);
-  const doFetch = config.fetch ?? fetch;
-  const stamper = config.stamp ? new GatewayStamper(config.stamp, doFetch, () => new Date((config.now ?? Date.now)()).toISOString(), config.identity.publicKey) : null;
+  const outer = limitAnswers(config.fetch ?? fetch, limits);
+  /** One call to a route's address. An answer that is not taken says which route it was. */
+  const doFetch = (r: GatewayRoute, init: RequestInit): Promise<Response> =>
+    outer(r.url, init).catch((e: unknown) => { throw e instanceof AnswerRefused ? new AnswerRefused(e.code, `${r.direction}/${r.name}`) : e; });
+  const stamper = config.stamp ? new GatewayStamper(config.stamp, config.fetch ?? fetch, () => new Date((config.now ?? Date.now)()).toISOString(), config.identity.publicKey) : null;
   const myKey = config.identity.keyId;
   const max = config.maxBodyBytes ?? 1 << 20;
   // The default guard keeps its seen-set in memory, so it refuses messages signed before it was made:
   // after a restart, a message accepted before it would otherwise pass again inside the window.
-  const replayGuard = config.replayGuard ?? new ReplayGuard({ now: config.now, notBeforeMs: (config.now ?? Date.now)() });
+  const replayGuard = config.replayGuard ?? new ReplayGuard({ now: config.now, notBeforeMs: (config.now ?? Date.now)(), aheadLog: config.aheadLog });
   const nowIso = () => new Date((config.now ?? Date.now)()).toISOString();
   const audit = (e: Omit<AuditEvent, "at">) => { try { config.audit?.({ at: nowIso(), ...e }); } catch { /* never let logging break traffic */ } };
   const localAuth = (req: Request): Response | null => {
@@ -494,7 +539,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const v: Vernot = vernot({ ...common, peers: base });
   const inbound = new Map(config.routes.filter((r) => r.direction === "in").map((r) => [r.name, vernot({ ...common, peers: restrict(base, inAllow(r)) })]));
   const a2aOutFetch = new Map(config.routes.filter((r) => r.direction === "out" && r.kind === "a2a")
-    .map((r) => [r.name, vernotFetch({ ...common, peers: base, to: r.peer! }, stampingFetch(r.name))]));
+    .map((r) => [r.name, vernotFetch({ ...common, peers: base, to: r.peer! }, stampingFetch(r))]));
   const a2aInHandler = new Map(config.routes.filter((r) => r.direction === "in" && r.kind === "a2a")
     .map((r) => [r.name, withVernotA2A((req) => a2aUpstream(r, req), { ...inCommon, peers: restrict(base, inAllow(r)) })]));
 
@@ -535,15 +580,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const stampRefusal = (rec: StampRecord) => json({ error: "stamp_failed", reason: rec.reason ?? rec.status }, 502);
 
   /** A fetch that stamps our envelopes in a JSON request body before sending it. */
-  function stampingFetch(route: string): typeof fetch {
-    return async (input, init) => {
+  function stampingFetch(r: GatewayRoute): typeof fetch {
+    return async (_input, init) => {
       if (stamper && typeof init?.body === "string") {
         let parsed: unknown;
         try { parsed = JSON.parse(init.body); } catch { parsed = null; }
-        const failed = await stampOut(route, parsed);
+        const failed = await stampOut(r.name, parsed);
         if (failed) throw new StampRefused(failed);
       }
-      return doFetch(input, init);
+      return doFetch(r, init ?? {});
     };
   }
 
@@ -612,10 +657,10 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     let res: Response;
     sent.outcome = "unknown";
     try {
-      res = await doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vernot: envelope, body }) });
-    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return unreachable(e); }
+      res = await doFetch(r, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vernot: envelope, body }) });
+    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: notTaken(e) ?? "peer_unreachable" }); return unreachable(e); }
     let wire: { vernot?: unknown; body?: unknown };
-    try { wire = parseIJson(await res.text()) as typeof wire; } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply", status: res.status }); return mayHaveRun(502, "bad_reply"); }
+    try { wire = parseIJson(await res.text()) as typeof wire; } catch (e) { const why = notTaken(e) ?? "bad_reply"; audit({ ...ev, outcome: "refused", reason: why, status: res.status }); return mayHaveRun(502, why); }
     if (wire?.vernot === undefined) {
       // An unsigned error from the peer is its refusal ({ "error": code }): pass the code on, it is not trusted beyond that.
       const said = (wire as { error?: unknown })?.error;
@@ -662,12 +707,13 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       if ("refuse" in a) { audit({ ...ev2, outcome: "refused", reason: a.refuse }); return problem(403, a.refuse); }
     }
     let up: Response;
-    try { up = await doFetch(r.url, { method: "POST", headers: { ...fwd, "content-type": "application/json" }, body: canon }); } catch {
-      audit({ ...ev2, outcome: "error", reason: "upstream_unreachable" });
-      return problem(502, "upstream_unreachable");
+    try { up = await doFetch(r, { method: "POST", headers: { ...fwd, "content-type": "application/json" }, body: canon }); } catch (e) {
+      const why = notTaken(e) ?? "upstream_unreachable";
+      audit({ ...ev2, outcome: "error", reason: why });
+      return problem(502, why, e);
     }
     let out: unknown;
-    try { out = parseIJson(await up.text()); } catch { audit({ ...ev2, outcome: "error", reason: "upstream_not_json", status: up.status }); return problem(502, "upstream_not_json"); }
+    try { out = parseIJson(await up.text()); } catch (e) { const why = notTaken(e) ?? "upstream_not_json"; audit({ ...ev2, outcome: "error", reason: why, status: up.status }); return problem(502, why); }
     const answered = pickHeaders(up.headers, r.headers);
     const reply: VernotJ = {
       id: freshId("res"), type: "task_result", content: await signedContent(jcs(out)), confidence: null,
@@ -695,11 +741,11 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const ev = { route: r.name, direction: "out" as const, kind: "mcp" as const, peer: r.peer };
     const refuse = (reason: string, res: Response) => { audit({ ...ev, outcome: "error", reason }); return res; };
     const ask = async (m: JsonRpcMessage): Promise<JsonRpcMessage | undefined> => {
-      const res = await doFetch(r.url, {
+      const res = await doFetch(r, {
         method: "POST", body: JSON.stringify(m),
         headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...pick(req.headers, MCP_HEADERS) },
       });
-      return (await rpcMessages(res).catch(() => [])).find((x) => x?.id === m.id && x.method === undefined);
+      return (await rpcMessages(res).catch((e) => { if (notTaken(e)) throw e; return []; })).find((x) => x?.id === m.id && x.method === undefined);
     };
     try {
       const probe = freshId("chk");
@@ -715,7 +761,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       const b = await ask(signed);
       if (b) { (w as unknown as { inner: McpTransport }).inner.onmessage!(b); await settled; }
       if (list?.result) { checkedPeers.add(r.name); return null; }
-    } catch { return refuse("peer_unreachable", problem(502, "peer_unreachable")); }
+    } catch (e) { const why = notTaken(e) ?? "peer_unreachable"; return refuse(why, problem(502, why, e)); }
     audit({ ...ev, outcome: "refused", reason: "peer_not_vernot" });
     return rpcRefusal(id, "peer_not_vernot", "Not sent, so the tool did not run. The address of this route does not answer as a VERNOT gateway or a server that signs with VERNOT.");
   }
@@ -745,15 +791,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     let res: Response;
     sent.outcome = "unknown";
     try {
-      res = await doFetch(r.url, {
+      res = await doFetch(r, {
         method: "POST", body: JSON.stringify(signed),
         headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...pick(req.headers, MCP_HEADERS) },
       });
-    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return ran ? unreachable(e) : problem(502, "peer_unreachable"); }
+    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: notTaken(e) ?? "peer_unreachable" }); return ran ? unreachable(e) : problem(502, notTaken(e) ?? "peer_unreachable", e); }
     const passHeaders = pick(res.headers, MCP_HEADERS);
-    if (m.id === undefined) return new Response(null, { status: res.status === 200 ? 202 : res.status, headers: passHeaders });
+    if (m.id === undefined) { void res.body?.cancel().catch(() => {}); return new Response(null, { status: res.status === 200 ? 202 : res.status, headers: passHeaders }); }
     let msgs: JsonRpcMessage[];
-    try { msgs = await rpcMessages(res); } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply" }); return ran ? mayHaveRun(502, "bad_reply") : problem(502, "bad_reply"); }
+    try { msgs = await rpcMessages(res); } catch (e) { const why = notTaken(e) ?? "bad_reply"; audit({ ...ev, outcome: "refused", reason: why }); return ran ? mayHaveRun(502, why) : problem(502, why); }
     const mine = msgs.find((x) => x?.id === m.id && x.method === undefined);
     if (!mine) {
       audit({ ...ev, outcome: "error", reason: "no_reply", status: res.status });
@@ -781,6 +827,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     let m: JsonRpcMessage;
     try { m = JSON.parse(text) as JsonRpcMessage; } catch { return problem(400, "body_not_json"); }
     if (Array.isArray(m)) return problem(400, "batch_not_supported");
+    if (!m || typeof m !== "object" || !goodId(m.id)) return problem(400, "invalid_request");
     const ev = { route: r.name, direction: "in" as const, kind: "mcp" as const };
     // Only signed calls and reads, and the methods this route lets through, reach the server.
     if (!SIGNED_METHODS.has(m.method ?? "") && !unsignedOk(r, m.method)) {
@@ -789,7 +836,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     }
     let upHeaders: Record<string, string> = {};
     const forward = async (x: JsonRpcMessage): Promise<JsonRpcMessage | null> => {
-      const up = await doFetch(r.url, {
+      const up = await doFetch(r, {
         method: "POST", body: JSON.stringify(x),
         headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...pick(req.headers, MCP_HEADERS) },
       });
@@ -805,10 +852,11 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
         if ("refuse" in a) { audit({ ...ev, outcome: "refused", reason: a.refuse }); return problem(403, a.refuse); }
         note = a.rpc ?? m;
       }
-      try { await forward(note); } catch { return problem(502, "upstream_unreachable"); }
+      try { await forward(note); } catch (e) { const why = notTaken(e) ?? "upstream_unreachable"; audit({ ...ev, outcome: "error", reason: why }); return problem(502, why, e); }
       return new Response(null, { status: 202, headers: upHeaders });
     }
     let settle!: (x: JsonRpcMessage) => void;
+    let cut: string | undefined;
     const answer = new Promise<JsonRpcMessage>((res) => { settle = res; });
     const inner: McpTransport = { start: async () => {}, close: async () => {}, send: async (x) => { if (x.id === m.id) settle(x); } };
     const w = new VernotMcpTransport(inner, { ...inCommon, peers: restrict(base, inAllow(r)) });
@@ -829,22 +877,53 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
         let reply: JsonRpcMessage | null = null;
         // A signed call gets a signed answer; anything else passes as the server wrote it.
         const signs = w.signerOf(m.id!) !== undefined;
+        let why = "gateway: upstream unreachable";
         reached = true;
-        try { reply = await forward(plain); } catch (e) { reached = !neverSent(e); }
+        try { reply = await forward(plain); } catch (e) { reached = !neverSent(e); cut = notTaken(e) ?? undefined; if (cut) why = `gateway: ${(e as Error).message}`; }
         if (reply && signs && !isIJsonValue(reply.result ?? null)) { settle(answerUnsignable(m.id)); return; }
-        await w.send(reply ?? { jsonrpc: "2.0", id: plain.id, error: { code: -32603, message: "gateway: upstream unreachable", ...(reached ? { data: { may_have_run: true } } : {}) } });
+        await w.send(reply ?? { jsonrpc: "2.0", id: plain.id, error: { code: -32603, message: why, ...(reached ? { data: { may_have_run: true } } : {}) } });
       })().catch(() => settle({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: "gateway: signing failed", ...(reached ? { data: { may_have_run: true } } : {}) } }));
     };
     inner.onmessage!(m);
     const out = await answer;
     const reason = (out.error?.data as { vernot?: string } | undefined)?.vernot;
+    const why = reason ?? cut;
     const refused = await stampOut(r.name, out);
     if (refused) { audit({ ...ev, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(refused); }
-    audit({ ...ev, outcome: reason ? "refused" : out.error ? "error" : "ok", ...(reason ? { reason } : {}) });
+    audit({ ...ev, outcome: reason ? "refused" : out.error ? "error" : "ok", ...(why ? { reason: why } : {}) });
     return json(out, 200, { ...upHeaders, ...(await stampHeader(out)) });
   }
 
   // ─── A2A routes ─────────────────────────────────────────────────────────────
+
+  /**
+   * An A2A answer that fails on the way still ends in words. An event stream gets a last event that says so; any other
+   * answer is read here, so its failure is the caller's to report.
+   */
+  async function endsInWords(res: Response, id: unknown, failed: (reason: string | null) => void): Promise<Response> {
+    if (!res.body) return res;
+    if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) return new Response(await res.arrayBuffer(), { status: res.status, headers: res.headers });
+    const reader = res.body.getReader();
+    let left = false;
+    return new Response(new ReadableStream<Uint8Array>({
+      async pull(ctrl) {
+        try {
+          const { value, done } = await reader.read();
+          if (left) return;
+          if (done) ctrl.close(); else ctrl.enqueue(value);
+        } catch (e) {
+          if (left) return;
+          const bad = unsignable(e);
+          failed(bad ? ANSWER_NOT_IJSON : notTaken(e));
+          const message = `gateway: ${notTaken(e) ? (e as Error).message : "the answer was cut off"}`;
+          const last = bad ? answerUnsignable(id) : { jsonrpc: "2.0", id: id ?? null, error: { code: -32603, message, data: { may_have_run: true } } };
+          ctrl.enqueue(te.encode(`\n\ndata: ${JSON.stringify(last)}\n\n`));
+          ctrl.close();
+        }
+      },
+      cancel: (why) => { left = true; return reader.cancel(why); },
+    }, { highWaterMark: 0 }), { status: res.status, headers: res.headers });
+  }
 
   /** A 5xx to a send can come after the agent acted, so the answer says so. A refusal known to come before it passes as it is. */
   async function a2aMayHaveRun(res: Response): Promise<Response> {
@@ -866,14 +945,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     // One client per route, so its task map (taskId -> signed send) outlives each call.
     const send = a2aOutFetch.get(r.name)!;
     try {
-      const res = await send(r.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") ?? "application/json" }, body: text },
+      const got = await send(r.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") ?? "application/json" }, body: text },
         Object.keys(meta).length ? { metadata: meta } : undefined);
+      const res = await endsInWords(got, idOf(text), (why) => audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: why ?? "peer_unreachable" }));
       audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "ok", status: res.status });
       return res.status >= 500 && SIGNED_METHODS.has(methodOf(text)) ? await a2aMayHaveRun(res) : res;
     } catch (e) {
       if (e instanceof StampRefused || neverSent(e)) sent.outcome = "not_sent";
       if (e instanceof StampRefused) { audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(e.rec); }
-      audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: "peer_unreachable" }); return unreachable(e);
+      audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: notTaken(e) ?? "peer_unreachable" }); return unreachable(e);
     }
   }
 
@@ -901,7 +981,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       if (a.rpc && a.rpc !== rpc) body = JSON.stringify(a.rpc);
     }
     a2aReached.add(callId);
-    return doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body });
+    return doFetch(r, { method: "POST", headers: { "content-type": "application/json" }, body });
   }
 
   async function a2aIn(r: GatewayRoute, req: Request, text: string): Promise<Response> {
@@ -910,6 +990,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     try { body = JSON.parse(text); } catch { return problem(400, "body_not_json"); }
     if (Array.isArray(body)) return problem(400, "batch_not_supported");
     if (!body || typeof body !== "object") return problem(400, "body_not_json");
+    if (!goodId((body as { id?: unknown }).id)) return problem(400, "invalid_request");
     const method = (body as { method?: unknown }).method;
     // Only signed sends, and the methods this route lets through, reach the agent.
     if (!SIGNED_METHODS.has(typeof method === "string" ? method : "") && !unsignedOk(r, method)) {
@@ -920,11 +1001,12 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     let res: Response;
     try {
       res = await a2aInHandler.get(r.name)!(new Request(req.url, { method: "POST", headers: { "content-type": "application/json", [A2A_CALL_HEADER]: callId }, body: text }));
+      res = await endsInWords(res, (body as { id?: unknown }).id, (why) => audit({ route: r.name, direction: "in", kind: "a2a", outcome: "error", reason: why ?? "upstream_unreachable" }));
     } catch (e) {
       const id = (body as { id?: unknown }).id;
-      const unsignable = e instanceof RangeError && e.message.startsWith("not_ijson");
-      audit({ route: r.name, direction: "in", kind: "a2a", outcome: "error", reason: unsignable ? ANSWER_NOT_IJSON : "upstream_unreachable" });
-      return json(unsignable ? answerUnsignable(id) : { jsonrpc: "2.0", id: id ?? null, error: { code: -32603, message: "gateway: upstream unreachable", ...(a2aReached.has(callId) && !neverSent(e) ? { data: { may_have_run: true } } : {}) } });
+      const bad = unsignable(e);
+      audit({ route: r.name, direction: "in", kind: "a2a", outcome: "error", reason: bad ? ANSWER_NOT_IJSON : notTaken(e) ?? "upstream_unreachable" });
+      return json(bad ? answerUnsignable(id) : { jsonrpc: "2.0", id: id ?? null, error: { code: -32603, message: notTaken(e) ? `gateway: ${(e as Error).message}` : "gateway: upstream unreachable", ...(a2aReached.has(callId) && !neverSent(e) ? { data: { may_have_run: true } } : {}) } });
     } finally { a2aReached.delete(callId); }
     // A plugin refusal was logged where it happened.
     if (a2aRefused.delete(callId)) return res;
@@ -993,7 +1075,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const r = m ? routes.get(`${m[1]}/${m[2]}`) : undefined;
     if (!r) return problem(404, "no_such_route");
     let res = await routeCall(r, req, path, text);
-    for (const p of plugins) if (p.response) res = await p.response(res, r);
+    if (plugins.some((p) => p.response)) {
+      const rpc = r.kind === "json" ? undefined : rpcOf(text);
+      for (const p of plugins) if (p.response) {
+        const x = await p.response(res, r, rpc && { rpc, req });
+        if (x instanceof Response) { res = x; continue; }
+        const call = x.refusal && config.refusalReceipts ? outboundCall(r, req, text) : null;
+        res = call ? await refusalWithReceipt(r, call, x.response, x.refusal!) : x.response;
+      }
+    }
     return res;
   };
 
@@ -1089,7 +1179,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const tokens = { local: Boolean(config.localToken), sign: Boolean(config.signToken) };
   return Object.assign(handler, {
     drain: async () => { await stamper?.drain(); }, stamping, tokens, authorize: authFor, openPaths,
-    replayState: config.replayGuard ? "shared" as const : "memory" as const,
+    replayState: config.replayGuard && !config.replayInMemory ? "shared" as const : "memory" as const,
     retryQueued: async (force?: boolean) => (stamper ? stamper.retryQueued(force) : 0),
     startRetries: (intervalMs?: number) => { if (stamper?.mode === "best_effort") stamper.start(intervalMs); },
     stopRetries: () => { stamper?.stop(); },

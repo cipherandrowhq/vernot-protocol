@@ -56,7 +56,7 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
   const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
   // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead. job/ only opens what someone was sent.
   const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")) && !p.startsWith("job/"));
-  for (const p of english) if (p !== "call-with-john.html") assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
+  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
 });
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {

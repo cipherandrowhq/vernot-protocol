@@ -2,11 +2,13 @@
 /** The gateway server, as a function a container entry point can call with plugins. */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { accessSync, appendFileSync, constants, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isIP } from "node:net";
+import type { AheadLog } from "../../../src/vernot/replayGuard";
 import { createGateway, type GatewayHandler, type GatewayPlugin, type GatewayRoute } from "../../../src/vernot/gateway/gateway";
 import { memoryReceiptStore, memoryStampQueue, type QueuedStamp, type ReceiptStore, type StampConfig, type StampQueue, type StampRecord } from "../../../src/vernot/gateway/stamp";
+import { limitAddress } from "../../../src/auth/limitAddress";
 import { createIdentity, kmsIdentity, type VernotIdentity } from "../../../src/vernot/sdk";
 import { agentNameProblem } from "../../../src/vernot/gateway/agentName";
 import { agentTokenSha256, agentTokensPlugin, checkAgentTokens, newAgentToken, type AgentTokensOptions } from "../../../src/vernot/gateway/agentTokens";
@@ -147,6 +149,18 @@ export function serverLimits(e: Record<string, string | undefined> = env): Serve
   };
   if (l.headersTimeoutMs > l.requestTimeoutMs) throw new Error("VERNOT_GATEWAY_HEADERS_TIMEOUT_MS must not be over VERNOT_GATEWAY_REQUEST_TIMEOUT_MS");
   return l;
+}
+
+/** Limits on answers from peers and services (VERNOT_GATEWAY_MAX_ANSWER_BYTES, VERNOT_GATEWAY_ANSWER_TIMEOUT_MS). */
+export function answerLimits(e: Record<string, string | undefined> = env): { maxAnswerBytes?: number; answerTimeoutMs?: number } {
+  const out: { maxAnswerBytes?: number; answerTimeoutMs?: number } = {};
+  for (const [name, key] of [["VERNOT_GATEWAY_MAX_ANSWER_BYTES", "maxAnswerBytes"], ["VERNOT_GATEWAY_ANSWER_TIMEOUT_MS", "answerTimeoutMs"]] as const) {
+    const v = e[name];
+    if (v === undefined || v === "") continue;
+    if (!/^[1-9]\d*$/.test(v) || Number(v) >= 2 ** 31) throw new Error(`${name} must be a whole number from 1 to 2147483647`);
+    out[key] = Number(v);
+  }
+  return out;
 }
 
 /** Constant-time compare (hashes first, so lengths do not leak). */
@@ -318,7 +332,7 @@ export function createGatewayServer(handler: (req: Request) => Promise<Response>
       try { path = new URL(req.url ?? "/", "http://x").pathname; } catch { /* not an open path */ }
       if (open.has(path)) {
         // Before the body is read: each of these costs a body read and a signature check.
-        if (!openOk(clientAddress(req, trusted))) return refuse(res, 429, '{"error":"rate_limited"}');
+        if (!openOk(limitAddress(clientAddress(req, trusted)))) return refuse(res, 429, '{"error":"rate_limited"}');
         bodyMax = openMax;
       }
     }
@@ -377,6 +391,82 @@ export function fileWireSink(path: string): NonNullable<StampConfig["wireSink"]>
     message_sha256: r.message_sha256, ...(r.blind ? { blind: true } : {}), log_index: r.receipt?.attestation.log_index, at: r.at, wire: b64url(wire),
   }) + "\n", { mode: 0o600 });
 }
+
+/** In the ahead file, in place of a key id: no start before this time. It survives a start that is cut short. */
+const EVERYONE = "*";
+
+/**
+ * Senders whose clock runs ahead, in one small file, so a message from them cannot pass again after a
+ * restart (ReplayGuard `aheadLog`). The file appears with the first such message. If it cannot be
+ * written the gateway warns, at start and when it happens, and carries on.
+ */
+export function fileAheadLog(path: string, now: () => number = Date.now, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): AheadLog & { checkWritable(): void; /** Call before the gateway is made. */ ready(): Promise<void> } {
+  // No message is accepted more than 30 seconds ahead. A time further ahead than a small clock step explains
+  // was written while this clock was wrong, and is cut so it cannot lock the sender out.
+  let cut = false;
+  const inRange = (t: number) => (t > now() + 300_000 ? (cut = true, now() + 31_000) : t);
+  let unread = "";
+  const read = (): Map<string, number> => {
+    try {
+      const o = JSON.parse(readFileSync(path, "utf8")) as Record<string, number> | null;
+      if (typeof o !== "object" || !o || Array.isArray(o) || !Object.values(o).every(Number.isFinite)) throw new Error("not an ahead file");
+      return new Map(Object.entries(o).map(([k, t]) => [k, inRange(t)]));
+    } catch (e) {
+      // No such file, or a name no file can have: nothing was ever saved here.
+      if (!["ENOENT", "ENOTDIR", "ENAMETOOLONG"].includes(String((e as NodeJS.ErrnoException).code))) {
+        unread = (e as NodeJS.ErrnoException).code ?? "damaged";
+      }
+      return new Map();
+    }
+  };
+  let failing = false;
+  const warn = (e: unknown) => {
+    if (!failing) console.error(`vernot-gateway: WARNING cannot write ${path} (${(e as NodeJS.ErrnoException).code ?? "error"}). A message from a sender whose clock runs ahead could pass again after a restart. Set VERNOT_GATEWAY_AHEAD_FILE to a file it can write.`);
+    failing = true;
+  };
+  const latest = now() + 31_000;
+  const loaded = read();
+  const known = new Map(loaded);
+  const writeAhead = () => {
+    const tmp = `${path}.${randomUUID()}.tmp`;
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    try {
+      writeFileSync(tmp, JSON.stringify(Object.fromEntries(known)), { mode: 0o600 });
+      renameSync(tmp, path);
+    } catch (e) { rmSync(tmp, { force: true }); throw e; }
+  };
+  return {
+    loaded,
+    ready: async () => {
+      if (unread) known.set(EVERYONE, latest);
+      if (unread || cut) { // a cut time is saved too, or every later start would cut it again
+        try { writeAhead(); } catch (e) { warn(e); }
+      }
+      const until = known.get(EVERYONE) ?? 0;
+      if (until <= now()) return;
+      console.error(`vernot-gateway: WARNING ${path} was damaged or not readable${unread && ` (${unread})`}. Waiting ${Math.ceil((until - now()) / 1000)} seconds before the start, so nothing accepted earlier can pass again.`);
+      await wait(until - now());
+      // Another gateway may have noted senders in the meantime.
+      for (const [k, t] of read()) loaded.set(k, Math.max(t, loaded.get(k) ?? 0));
+    },
+    checkWritable: () => { try { mkdirSync(dirname(path), { recursive: true, mode: 0o700 }); accessSync(dirname(path), constants.W_OK); } catch (e) { warn(e); } },
+    save: (keyId, until) => {
+      // Read again each time, since an old and a new process can overlap on the file for a moment, but never
+      // drop what this one knows: a file that cannot be read just now must not erase the others.
+      for (const [k, t] of [...read(), [keyId, until] as const]) known.set(k, Math.max(t, known.get(k) ?? 0));
+      for (const [k, t] of known) if (t <= now() - 31_000) known.delete(k); // kept a little longer, for a clock that steps back
+      try {
+        writeAhead();
+        failing = false;
+        return true;
+      } catch (e) { warn(e); return false; }
+    },
+  };
+}
+
+/** Where that file goes, one per gateway (so the port is in the name): the setting, else beside the receipts (kept across restarts), else beside the config. */
+export const aheadFile = (e: NodeJS.ProcessEnv, cfgPath: string): string =>
+  e.VERNOT_GATEWAY_AHEAD_FILE || (e.VERNOT_GATEWAY_RECEIPT_DIR ? join(e.VERNOT_GATEWAY_RECEIPT_DIR, "ahead") : `${cfgPath}.ahead`) + `-${e.PORT || 8787}`;
 
 /**
  * Stamps waiting for a retry, one JSON file each under <dir>/queue, so an outage that outlasts a
@@ -468,11 +558,17 @@ export async function runGateway(opts: RunOptions = {}) {
   // Per-agent tokens on /out, unless the caller's plugins already brought their own (the sidecar does).
   const agents = agentsFromConfig(cfg.agents);
   if (agents && !plugins.some((p) => p.name === "agent_tokens")) plugins = [agentTokensPlugin(agents), ...plugins];
+  let answers: ReturnType<typeof answerLimits>;
+  try { answers = answerLimits(); } catch (e) { return die((e as Error).message); }
+  const aheadLog = fileAheadLog(aheadFile(env, cfgPath));
+  if (!plugins.some((p) => p.sharedReplay)) await aheadLog.ready(); // a saved seen-set needs no such file
   const handler = createGateway({
+    ...answers,
     identity: id, peers: peers(cfg.peers ?? []), routes: cfg.routes ?? [], format: cfg.format,
     localToken: env.VERNOT_GATEWAY_TOKEN,
     signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined,
     stamp: stampConfig(),
+    aheadLog,
     ...(cfg.refusalReceipts === true ? { refusalReceipts: true } : {}),
     plugins,
     checkPeers: true,
@@ -490,7 +586,7 @@ export async function runGateway(opts: RunOptions = {}) {
     openPaths: { paths: handler.openPaths, perMinute: perMinute ? Number(perMinute) : undefined }, trustedProxies: proxies,
   }).listen(port, host, () => {
     console.log(startupLine(handler, { host, port, keyId: id.keyId, routes: (cfg.routes ?? []).length, plugins: plugins.map((p) => p.name) }));
-    if (handler.replayState === "memory") console.error(MEMORY_REPLAY_WARNING);
+    if (handler.replayState === "memory") { console.error(MEMORY_REPLAY_WARNING); aheadLog.checkWritable(); }
     opts.listening?.();
   });
   server.on("error", (e: NodeJS.ErrnoException) => die(e.code === "EADDRINUSE"

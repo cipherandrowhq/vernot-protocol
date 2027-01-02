@@ -130,7 +130,7 @@ export function echoMatches(payment: PaymentPayloadLike, declared: ExtensionEntr
   const e = payment.extensions?.[EXT_KEY] as { info?: Record<string, unknown> } | undefined;
   if (!e?.info) return false;
   const { request: _r, ...rest } = e.info;
-  return jcs(rest) === jcs(declared.info);
+  try { return jcs(rest) === jcs(declared.info); } catch { return false; } // not a value canonical JSON can hold
 }
 
 export type BindResult = { ok: true; requestId: string } | { ok: false; reason: "binding_mismatch" | "invalid_message" };
@@ -141,10 +141,11 @@ export type BindResult = { ok: true; requestId: string } | { ok: false; reason: 
  */
 export async function bindRequest(payment: PaymentPayloadLike, req: HttpRequestFacts, verified: VernotJ, format: EnvelopeFormat): Promise<BindResult> {
   const e = payment.extensions?.[EXT_KEY] as { info?: DeclarationInfo } | undefined;
-  if (!e?.info || !e.info.formats?.includes(format)) return { ok: false, reason: "invalid_message" };
+  if (!e?.info || !Array.isArray(e.info.formats) || !e.info.formats.includes(format)) return { ok: false, reason: "invalid_message" };
   if (verified.type !== "task_request") return { ok: false, reason: "binding_mismatch" };
   if (verified.content !== (await requestContent(req))) return { ok: false, reason: "binding_mismatch" };
-  const want = await paymentBinding(payment);
+  const want = await paymentBinding(payment).catch(() => null); // missing, or something canonical JSON can't hold
+  if (!want) return { ok: false, reason: "binding_mismatch" };
   if (verified.metadata.x402_accepted !== want.x402_accepted || verified.metadata.x402_payload !== want.x402_payload) {
     return { ok: false, reason: "binding_mismatch" };
   }

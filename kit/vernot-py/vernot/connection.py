@@ -43,11 +43,11 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait as wait_for
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Optional, TypeVar, Union
 
-from .ask_wire import Place, SealKeys, Secret, fingerprint, key_in_file, name_ok, open_box, parse_secret, per_of, place_of, plain, read_amount, read_per, seal, seal_keys, unplain, words_of
+from .ask_wire import Place, SealKeys, Secret, fingerprint, key_in_file, name_ok, open_asked, parse_secret, per_of, place_of, plain, read_amount, read_per, seal, seal_keys, unplain, words_of
 from .sdk import Identity, Vernot, create_identity
-from .stamp import Stamper, _default_post
+from .stamp import JsonFileStampStore, Stamper, _default_post
 from .summary import clean_summary, stamp_digest
-from .trail import Trail
+from .trail import Trail, late_trail_id
 from .verify import from_envelope
 
 API = "https://api.vernot.dev"
@@ -89,7 +89,7 @@ _NOTES = {
     "said_no": "was not done: a person said no.",
     "expired": "was not done: nobody answered in time.",
     "too_many": "was not done: too many calls already wait for an answer.",
-    "unreachable": "was not done: its rules could not be checked.",
+    "unreachable": "was not run, because its rules could not be checked.",
     "not_set_up": "was not done: this agent is not set up yet.",
     "already_done": "got your yes and was done already, once.",
     "being_done": "got your yes and is being done now, once.",
@@ -159,6 +159,7 @@ class _Tool:
     sure: Optional[bool] = None  # block_if_unsure
     unit: Optional[str] = None  # what the amount is counted in
     per: Union[str, Mapping[str, Callable[..., Any]], None] = None  # what the owner may count and block by
+    asked_by: Union[str, Callable[..., Any], None] = None  # who asked the agent
 
     @property
     def counted(self) -> dict[str, Any]:
@@ -324,6 +325,7 @@ class _Job:
     amount: Optional[float] = None
     per: Optional[str] = None  # who or what it is for
     may: Optional[dict[str, Any]] = None  # an async call that may run now
+    asked: Optional[str] = None  # who asked the agent, for its own record only
     gone: bool = False  # the one who made the async call left while it waited
 
 
@@ -350,7 +352,7 @@ def _new_id() -> str:
 class Connection:
     def __init__(self, key: Optional[str] = None, *, name: Optional[str] = None, api_url: Optional[str] = None, wake: Optional[str] = None, place: Optional[str] = None,
                  wait: float = 0, after: Optional[Callable[[ApprovedCall], Any]] = None, save: Optional[Callable[[dict[str, Any]], Any]] = None,
-                 receipts: bool = True, block_if_unsure: bool = False, env: Optional[Mapping[str, str]] = None,
+                 receipts: bool = True, redactable: bool = False, block_if_unsure: bool = False, asked_by: Union[str, Callable[[], Any], None] = None, env: Optional[Mapping[str, str]] = None,
                  post: Optional[Callable[..., tuple[int, bytes]]] = None):
         """key: the secret from the dashboard. Default: VERNOT_KEY.
         name: the agent's name, for a key that holds none.
@@ -359,12 +361,19 @@ class Connection:
         wait: seconds a call waits for a person before it returns. Default 0: the agent says it is waiting, and the call runs after the yes.
         after: called when a call ran after a person's yes. Tell your customer here.
         save: keeps each signed record, such as in your database. Default: the trails folder, where there is a disk to keep.
+        asked_by: which person or program asked the agent, such as the signed in user's email, or a function that returns it when
+        a call is made. It is signed into your own record beside each call, and is not sent to VERNOT. It is what your program says, so take it from
+        your own sign in.
         receipts: signed receipts of each call.
+        redactable: keeps what goes into and comes out of each tool beside the signed record instead of inside it, so it can
+            be taken out later and the rest still checks out (redact_trail). For personal details. Only records made from then on.
         block_if_unsure: for every tool, unless it says otherwise. See tool()."""
         self._env: Mapping[str, str] = os.environ if env is None else env
         self.place: Place = place_of(self._env, place)
         self._o_key, self._o_name, self._wake, self._wait, self._after, self._save, self._receipts = key, name, wake, wait, after, save, receipts
-        self._sure = block_if_unsure
+        self._redactable = redactable
+        self._keeps = False  # receipts that were not sent outlive this program
+        self._sure, self._asked_by = block_if_unsure, asked_by
         self._api = (api_url or self._env.get("VERNOT_API_URL") or API).rstrip("/")
         self._post_fn = post or _default_post
         self._tools: dict[str, _Tool] = {}
@@ -372,6 +381,9 @@ class Connection:
         self._run_lock = threading.Lock()
         self._ready_: Optional[_Ready] = None
         self._trail: Optional[Trail] = None
+        self._stamper: Optional[Stamper] = None
+        # An approved call that an earlier run of this program asked for gets a small record of its own, which the report joins to the request.
+        self._late: dict[str, Trail] = {}
         self._lines = False  # an owner keeps readable lines: Cloud says so in each answer
         self._told: Any = None  # the list of tools Cloud has
         self._free: dict[str, float] = {}  # tools with no rule on them, and when Cloud said so
@@ -397,7 +409,7 @@ class Connection:
              says: Optional[Callable[..., str]] = None, reads: bool = False, wait: Optional[float] = None,
              after: Optional[Callable[[ApprovedCall], Any]] = None, who: Union[str, Callable[..., Any], None] = None,
              block_if_unsure: Optional[bool] = None, unit: Optional[str] = None,
-             per: Union[str, Mapping[str, Callable[..., Any]], None] = None) -> Any:
+             per: Union[str, Mapping[str, Callable[..., Any]], None] = None, asked_by: Union[str, Callable[..., Any], None] = None) -> Any:
         """Wraps one tool, as a decorator or as vernot.tool(fn, amount="amount"). Put it under a framework's own decorator,
         next to the function. The tool keeps its name, arguments and description. When it may not run, it returns a sentence
         for the model instead of the result; use `call` in code that should get an error.
@@ -414,14 +426,16 @@ class Connection:
         tool with no rule goes on for up to 10 minutes while Cloud can't be reached.
         who: who the call is for, such as the signed in user's id, or a function that takes the arguments it names, a framework's
         context too, and returns it. For a tool that knows its visitor some other way than by its arguments: a person sees it,
-        and a yes for one never runs for another."""
+        and a yes for one never runs for another.
+        asked_by: which person or program asked for this call, in place of the one for the whole agent: see Connection. The function
+        takes the arguments it names, a framework's context too."""
         if fn is None:
-            return lambda f: self.tool(f, name=name, amount=amount, says=says, reads=reads, wait=wait, after=after, who=who, block_if_unsure=block_if_unsure, unit=unit, per=per)
+            return lambda f: self.tool(f, name=name, amount=amount, says=says, reads=reads, wait=wait, after=after, who=who, block_if_unsure=block_if_unsure, unit=unit, per=per, asked_by=asked_by)
         try:
             sig: Optional[inspect.Signature] = inspect.signature(fn)
         except (TypeError, ValueError):
             sig = None
-        n, t = name_ok(name or getattr(fn, "__name__", "tool"), 100), _Tool(fn, amount, says, reads, wait, after, who if who is None or callable(who) else str(who), sig, _enums_of(fn), block_if_unsure, unit, per)
+        n, t = name_ok(name or getattr(fn, "__name__", "tool"), 100), _Tool(fn, amount, says, reads, wait, after, who if who is None or callable(who) else str(who), sig, _enums_of(fn), block_if_unsure, unit, per, asked_by)
         self._add(n, t)
 
         def job(a: tuple, kw: dict[str, Any]) -> _Job:
@@ -497,7 +511,17 @@ class Connection:
         if who is None:
             marks += ([_mark_of(t.fn)] if name in self._many and not mine else []) + [_said_by(x) for x in user]
         shown = args if data is None else unplain(data, t.enums)
-        return _Job(_new_id(), name, t, shown, data, run, late, who, "\n".join(marks) or None, data is None or mine or bool(marks or user), mine, self._amount(name, t, shown), per=self._per(name, t, shown))
+        return _Job(_new_id(), name, t, shown, data, run, late, who, "\n".join(marks) or None, data is None or mine or bool(marks or user), mine, self._amount(name, t, shown), per=self._per(name, t, shown), asked=self._asked(name, t, args, ctx))
+
+    def _asked(self, name: str, t: _Tool, args: Mapping[str, Any], ctx: Mapping[str, Any]) -> Optional[str]:
+        try:
+            x = _with(t.asked_by, {**args, **ctx}) if callable(t.asked_by) else t.asked_by
+            if x is None:
+                x = self._asked_by() if callable(self._asked_by) else self._asked_by
+            return None if x is None else clean_summary(str(x))
+        except Exception as e:
+            self._warn(f'"asked_by" of {name} failed ({e}), so its record does not say who asked.')
+            return None
 
     def _who(self, name: str, t: _Tool, args: Mapping[str, Any], ctx: Mapping[str, Any] = {}) -> Optional[str]:
         if not callable(t.who):
@@ -514,10 +538,10 @@ class Connection:
     def call(self, name: str, arguments: Mapping[str, Any], fn: Callable[[], Any], *, amount: Union[str, Callable[..., Any], None] = None,
              says: Optional[Callable[..., str]] = None, reads: bool = False, wait: Optional[float] = None, who: Union[str, Callable[..., Any], None] = None,
              block_if_unsure: Optional[bool] = None, unit: Optional[str] = None,
-             per: Union[str, Mapping[str, Callable[..., Any]], None] = None) -> Any:
+             per: Union[str, Mapping[str, Callable[..., Any]], None] = None, asked_by: Union[str, Callable[..., Any], None] = None) -> Any:
         """Runs one action of your own code under the rules. Raises NotDoneError when it may not run. The arguments have to say
         everything that matters: a yes also counts when the same call is made again, such as by a script that starts anew."""
-        return self._go(self._job(name_ok(name, 100), _Tool(fn, amount, says, reads, wait, who=who, sure=block_if_unsure, unit=unit, per=per), dict(arguments), fn, fn, mine=True))
+        return self._go(self._job(name_ok(name, 100), _Tool(fn, amount, says, reads, wait, who=who, sure=block_if_unsure, unit=unit, per=per, asked_by=asked_by), dict(arguments), fn, fn, mine=True))
 
     def wake(self) -> dict[str, Any]:
         """For a web route, such as `@app.post("/api/vernot")`. Cloud calls it when a person says yes, and the approved calls
@@ -568,15 +592,32 @@ class Connection:
             self._run_lock.release()
 
     def flush(self, timeout: float = 8.0) -> None:
-        """Waits for the receipts, and for word on how each call went, on their way. A normal exit does this too."""
+        """Waits for the receipts, and for word on how each call went, on their way. A normal exit does this too. Where there is
+        a disk to keep, a receipt that could not be sent waits in trails/unsent, and the next run sends it."""
         end = time.monotonic() + timeout
         while (jobs := [j for j in list(self._jobs) if not j.done()]) and time.monotonic() < end:
             wait_for(jobs, end - time.monotonic())
         if self._trail:
-            try:
-                self._trail.flush(max(0.1, end - time.monotonic()))
-            except Exception as e:
-                self._report(e)
+            for t in (self._trail, *list(self._late.values())):
+                try:
+                    t.flush(max(0.1, end - time.monotonic()))
+                except Exception as e:
+                    self._report(e)
+        if self._stamper:
+            # What an earlier run left goes along. Never longer than asked for, also when Cloud does not answer.
+            send = threading.Thread(target=self._send_left, daemon=True)
+            send.start()
+            send.join(max(0.1, end - time.monotonic()))
+            left = len(self._stamper.pending())
+            if left:
+                self._warn(f"{left} {'receipt is' if left == 1 else 'receipts are'} not sent yet. " + (
+                    "They wait in trails/unsent, and the next run sends them." if self._keeps else "They are kept in memory, so they are lost if this program ends now."))
+
+    def _send_left(self) -> None:
+        try:
+            self._stamper.flush()
+        except Exception as e:
+            self._report(e)
 
     # ─── one call ─────────────────────────────────────────────────────────
 
@@ -684,10 +725,16 @@ class Connection:
             known, shut = self._free.get(j.name), bool(self._shut & {"*", j.name})
             sure = self._sure if j.t.sure is None else j.t.sure
             if not sure and ((j.t.reads and not e.refused and not shut) or (not e.setup and known is not None and time.monotonic() - known < _FREE_FOR_S)):
+                if e.setup:
+                    self._unsigned(j, True)
                 return {}
-            if not e.setup:
-                self._warn(f"{j.name} was not run, because its rules could not be checked.")
-            raise NotDoneError("not_set_up" if e.setup else "unreachable") from None
+            if e.setup:
+                self._unsigned(j, False)
+                raise NotDoneError("not_set_up") from None
+            no = NotDoneError("unreachable")
+            no.__suppress_context__ = True
+            # Signed here and now. Its receipts go out once Cloud answers.
+            self._refuse(j, no)
         # On a host that sleeps, this visit may be the only chance to run them.
         # One that is running now may be what made this call, so it isn't waited for.
         if (r.get("ready") or self._takes) and not self._run_lock.locked():
@@ -708,9 +755,11 @@ class Connection:
                     self._held.pop(wid, None)
                 if b["do"] == "go":
                     return {"id": wid, "by": got.get("by"), "token": token}
-                self._refuse(j, NotDoneError(_done_as(b) if b["do"] == "done" else b.get("why") or "said_no", wid, at=b.get("at")), tell=None if b["do"] == "done" else wid)
+                self._refuse(j, NotDoneError(_done_as(b) if b["do"] == "done" else b.get("why") or "said_no", wid, at=b.get("at")), tell=None if b["do"] == "done" else wid,
+                             meta={"denied_by": got["by"]} if b["do"] == "no" and got.get("by") else None)
             self._watch(a["until"] / 1000)
-            self._refuse(j, NotDoneError("waiting", wid, again=a.get("again"), mine=j.mine))
+            # The id is signed too, so a report can join this request to its run.
+            self._refuse(j, NotDoneError("waiting", wid, again=a.get("again"), mine=j.mine), meta={"approval_asked": wid})
         self._refuse(j, NotDoneError(a.get("why") or "unreachable", j.id, again=a.get("again")), tell=j.id)
         raise AssertionError  # _refuse always raises
 
@@ -744,7 +793,7 @@ class Connection:
             self._free.pop(j.name, None)
         if r["answer"]["do"] != "words":
             return r
-        box = "" if j.stays or j.data is None else seal(keys.box, j.id, j.name, j.data, who)
+        box = "" if j.stays or j.data is None else seal(keys.box, j.id, j.name, j.data, who, j.asked)
         wake, fits = self._wake_url(), len(box) <= 100_000
         if j.data is None and not j.mine:
             self._warn(f"{j.name} gets something that is not plain data, so after a yes it can only run in the program that asked.")
@@ -756,8 +805,8 @@ class Connection:
 
     def _begin(self, j: _Job, may: dict[str, Any]) -> Optional[object]:
         key = _Begun()
-        meta = {"approved_by": may["by"], "approval": may["id"]} if may.get("by") else None
-        key.rec = self._record(lambda x: x.call(key, j.name, _record_args(j), meta))
+        meta = {**_asked_in(j), **({"approved_by": may["by"], "approval": may["id"]} if may.get("by") else {})}
+        key.rec = self._record(lambda x: x.call(key, j.name, _record_args(j), meta), may["id"] if may.get("late") else None)
         return key if key.rec is not None else None
 
     def _digests(self, asked: Any, done: Any) -> dict[str, list[str]]:
@@ -774,21 +823,25 @@ class Connection:
         line, cid = self._line(j) if self._lines else None, may.get("id")
 
         def finish() -> None:
-            end = self._record(lambda x: x.result(key, out, not ok)) if key is not None else None
+            own = may["id"] if may.get("late") else None
+            end = self._record(lambda x: x.result(key, out, not ok), own) if key is not None else None
             if cid:
                 self._try_post({"op": "done", "id": cid, "ok": ok, **({"line": line} if line else {}), **self._digests(getattr(key, "rec", None), end)})
+            done = self._late.pop(own, None) if own else None
+            if done:
+                done.close()
             if self.place.sleeps and self._trail:
                 self._trail.flush(_SLEEPY_WAIT_S)
         self._later(finish, most=0 if quick else _SLEEPY_WAIT_S)
 
-    def _refuse(self, j: _Job, e: NotDoneError, tell: Optional[str] = None) -> None:
+    def _refuse(self, j: _Job, e: NotDoneError, tell: Optional[str] = None, meta: Optional[dict[str, str]] = None) -> None:
         """Signs the refusal too, so the record shows what the agent tried. Raises it. `tell`: the call at Cloud that these receipts belong to."""
         self._note(j.name, e.code)
         line = self._line(j) if tell and self._lines else None
 
         def finish() -> None:
             key = object()
-            both = self._record(lambda x: (x.call(key, j.name, _record_args(j)), x.result(key, str(e), True)))
+            both = self._record(lambda x: (x.call(key, j.name, _record_args(j), {**_asked_in(j), **(meta or {})}), x.result(key, str(e), True)))
             found = self._digests(*both) if tell and both else {}
             if line or found:
                 self._try_post({"op": "done", "id": tell, "ok": False, **({"line": line} if line else {}), **found})
@@ -879,7 +932,7 @@ class Connection:
             ran += 1
             done = ApprovedCall(name, j.args, got.get("by"))
             try:
-                out = self._run(j, {"id": c["id"], "by": got.get("by")}, j.late)
+                out = self._run(j, {"id": c["id"], "by": got.get("by"), "late": not held}, j.late)
                 if inspect.isgenerator(out):
                     for done.result in out:
                         pass
@@ -907,7 +960,7 @@ class Connection:
             self._warn(f"a person approved {name}, but only the program that asked can run it.")
             return None
         try:
-            sealed, who = open_box(keys.box, c["id"], name, c["box"])
+            sealed, who, asked = open_asked(keys.box, c["id"], name, c["box"])
         except Exception:
             self._warn(f"an approved call to {name} was not made by this agent, so it did not run.")
             return None
@@ -929,7 +982,7 @@ class Connection:
         except Exception:
             self._warn(f"a person approved {name}, but its arguments don't fit the tool any more, so it did not run.")
             return None
-        return _Job(c["id"], name, t, args, sealed, lambda: _call_again(tool, args), lambda: _call_again(tool, args), who, amount=self._amount(name, t, args))
+        return _Job(c["id"], name, t, args, sealed, lambda: _call_again(tool, args), lambda: _call_again(tool, args), who, amount=self._amount(name, t, args), asked=asked)
 
     def _drive(self, aw: Any) -> Any:
         """Runs an async tool to its end: on the agent's own event loop when that runs in another thread, else on a new one."""
@@ -1044,17 +1097,23 @@ class Connection:
         except _Unreachable:
             return None
 
-    def _record(self, step: Callable[[Trail], Any]) -> Any:
-        """Signs into this program's record. A receipt that fails never stops the agent: the rules already said yes."""
+    def _record(self, step: Callable[[Trail], Any], own: Optional[str] = None) -> Any:
+        """Signs into this program's record. A receipt that fails never stops the agent: the rules already said yes.
+        `own`: the approval whose call an earlier run of the program asked for."""
         if not self._receipts:
             return None
         try:
             with self._lock:
-                if self._trail is None or len(self._trail.records) > _TRAIL_MAX:
+                if own:
+                    if own not in self._late:
+                        self._late[own] = self._new_trail(own)
+                    trail = self._late[own]
+                elif self._trail is None or len(self._trail.records) > _TRAIL_MAX:
                     old, self._trail = self._trail, self._new_trail()
                     if old:
                         self._later(lambda: (old.seal(), old.close()), most=0)
-                trail = self._trail
+                if not own:
+                    trail = self._trail
             return step(trail) or True
         except _Unreachable:
             return None
@@ -1062,18 +1121,54 @@ class Connection:
             self._warn(f"a call was not recorded ({e}).")
             return None
 
-    def _new_trail(self) -> Trail:
+    def _folder(self) -> bool:
+        """Whether this machine keeps its files and there is a trails folder. Git leaves it out."""
+        if self._save is not None or self.place.hosted:
+            return False
+        try:
+            if not os.path.isdir("trails"):
+                os.makedirs("trails")
+                with open("trails/.gitignore", "w", encoding="utf-8") as f:
+                    f.write("*\n")
+            return True
+        except OSError:  # a disk that keeps nothing
+            return False
+
+    def _unsigned(self, j: _Job, ran: bool) -> None:
+        """Without a key nothing can be signed. What was tried is noted, so there is no silent gap."""
+        if not self._receipts or not self._folder():
+            return
+        try:
+            line = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tool": j.name, "ran": ran, **({} if self._redactable else {"arguments": _record_args(j)}),
+                               **_asked_in(j), "note": "Not signed: this program had no working key."}, default=str, ensure_ascii=False)
+            with open(os.open(_NO_KEY_FILE, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600), "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+            self._warn(f"without a key nothing can be signed. What the agent tried is noted in {_NO_KEY_FILE}.")
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def _unsent(self, r: _Ready) -> Optional[JsonFileStampStore]:
+        """Where receipts wait until they are sent, for one agent in Live or in Test."""
+        if not self._folder():
+            return None
+        try:
+            os.makedirs("trails/unsent", mode=0o700, exist_ok=True)
+        except OSError:
+            return None
+        self._keeps = True
+        return JsonFileStampStore(os.path.abspath(f"trails/unsent/{'test' if r.api_key.startswith('vn_test_') else 'live'}-{_safe(r.name)}.json"))
+
+    def _new_trail(self, own: Optional[str] = None) -> Trail:
         r = self._set_up()
-        if self._trail is None:
-            self._stamper = Stamper(self._api, r.api_key, signer_public_key=r.identity.public_key, mode="background", on_error=lambda _, why: self._warn(f"a receipt was refused ({why})."))
+        if self._stamper is None:
+            self._stamper = Stamper(self._api, r.api_key, store=self._unsent(r), signer_public_key=r.identity.public_key, mode="background", on_error=lambda _, why: self._warn(f"a receipt was refused ({why})."))
             # The rules hold every call here, Stop included, though the trail does not ask again.
             stamper = self._stamper
             stamper.note_call = lambda held: Stamper.note_call(stamper, True)  # type: ignore[method-assign]
         path = None
-        if self._save is None and not self.place.hosted:
+        if self._folder():
             try:
-                os.makedirs("trails", exist_ok=True)
-                path = f"trails/{re.sub(r'[^A-Za-z0-9_.-]+', '_', r.name)}-{time.strftime('%Y-%m-%d')}-{secrets.token_hex(3)}.jsonl"
+                path = f"trails/{_safe(r.name)}-{time.strftime('%Y-%m-%d')}-{'approved-' if own else ''}{secrets.token_hex(3)}.jsonl"
                 with open(path, "a"):
                     pass
             except OSError:  # a disk that keeps nothing
@@ -1092,7 +1187,7 @@ class Connection:
             end = next((w for start, w in _ENDS if str(step.get("output")).startswith(start)), "Failed") if step.get("isError") else "Done"
             return f"{'Asked for' if step['kind'] == 'tool_call' else end}: {line}"
         # Stop was already checked with the rules.
-        trail = Trail(Vernot(r.identity, []), path=path, stamper=self._stamper, stop_check=False, summary=summary)
+        trail = Trail(Vernot(r.identity, []), path=path, stamper=self._stamper, stop_check=False, redactable=self._redactable, summary=summary, trail_id=late_trail_id(own) if own else None)
         if self._save is not None:
             write, save = trail._write, self._save
 
@@ -1186,6 +1281,17 @@ class Connection:
 class _Begun:
     """One call in the record: its key there, and what was signed when it began."""
     rec: Any = None
+
+
+_NO_KEY_FILE = "trails/not-signed.log"
+
+
+def _safe(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
+
+
+def _asked_in(j: _Job) -> dict[str, str]:
+    return {"asked_by": j.asked} if j.asked else {}
 
 
 def _record_args(j: _Job) -> dict[str, Any]:

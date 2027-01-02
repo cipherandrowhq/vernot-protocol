@@ -39,7 +39,7 @@ async def main(flags):
         return "lanes: CHI-DAL café ✓"
 
     low = server._lowlevel_server  # noqa: SLF001
-    policy = DelegationPolicy(trusted_roots=[person.key_id]) if "check" in flags else None
+    policy = DelegationPolicy(trusted_roots=[person.key_id], grant_status="off") if "check" in flags else None
     async with stdio_server() as (r, w):
         async with with_vernot(r, w, v, check_delegation=policy) as (r2, w2):
             await low.run(r2, w2, low.create_initialization_options())

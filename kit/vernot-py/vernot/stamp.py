@@ -467,6 +467,9 @@ class Stamper:
         # Whether the tool calls recorded so far wait for Cloud's word on Stop. None until the first; one that does not wait settles it.
         self._holds: Optional[bool] = None
         self._count_lock = threading.RLock()  # caller and worker thread both count
+        # Who is told of a receipt nobody waited for, and those that came before anyone asked: a new Stamper sends what a saved queue holds at once.
+        self._late_to: dict[str, Callable[[str, Any], None]] = {}
+        self._late: list[tuple[str, Any]] = []
         self._closed = False
         self._wake = _Wake()
         self._exiting = False  # the exit hook has run, or is running
@@ -768,12 +771,34 @@ class Stamper:
         """By then a stamp's first call must have ended."""
         return self.timeout_s * 2 + 5.0
 
-    def _settle(self, wid: str, out: StampOutcome) -> None:
+    def _settle(self, wid: str, out: StampOutcome) -> bool:
+        """True if a caller waited for it."""
         with self._lock:
             waiting = self._waiting.pop(wid, [])
             self._wires.pop(wid, None)
         for f in waiting:
             f.set_result(out)
+        return bool(waiting)
+
+    def tell_late(self, name: str, fn: Callable[[str, Any], None]) -> None:
+        """Calls fn(stamp id, receipt) for each receipt that came after its caller stopped waiting, once per `name`. A Trail
+        with a file keeps them beside it. An error from fn leaves the stamp queued: sent again, it returns the same receipt."""
+        with self._count_lock:
+            self._late_to[name] = fn
+            early, self._late = self._late, []
+        for wid, receipt in early:
+            try:
+                fn(wid, receipt)
+            except Exception as e:
+                logging.getLogger("vernot").warning("a receipt that came late could not be kept: %s", e)
+
+    def _tell_late(self, wid: str, receipt: Any) -> None:
+        with self._count_lock:
+            to = list(self._late_to.values())
+            if not to:
+                self._late = [*self._late[-9_999:], (wid, receipt)]
+        for fn in to:
+            fn(wid, receipt)
 
     def _settle_all(self, reason: str) -> None:
         with self._lock:
@@ -1032,22 +1057,25 @@ class Stamper:
         done: set[str] = set()  # answered for good
         sent: dict[str, QueuedStamp] = {}
         down = False
-        for it in items:
+        for i, it in enumerate(items):
             if it.id in self._calling or it.id in self._answered:
                 continue
             # After one unreachable answer in this run, keep the rest without calling again.
             if down or (not everything and not self._resend and self._wait(it) > 0):
                 self._settle(it.id, StampOutcome("pending", id=it.id, reason=it.last_error))
                 continue
-            kind, a, b = self._send(base64.b64decode(it.wire), it.reference, it.summary, self._lateness(it))
+            kind, a, b = self._send(base64.b64decode(it.wire), it.reference, it.summary, self._lateness(it),
+                                    f"{len(items) - i - 1};{'disk' if self._durable else 'memory'}")
             if kind == "ok":
-                self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
+                heard = self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
                 if it.id in self._landed:  # its receipt was counted already, this only added the reference
                     self._landed.discard(it.id)
                     done.add(it.id)
                     sent[it.id] = it  # a reference given since then is found below
                     continue
                 try:
+                    if not heard:
+                        self._tell_late(it.id, a)
                     if self.on_receipt:
                         self.on_receipt(it.id, a)
                     self._bump("stamped")
@@ -1143,8 +1171,10 @@ class Stamper:
         ceiling = min(self.max_delay_s, self.base_delay_s * 2 ** min(attempt - 1, 30))
         return max(self.base_delay_s / 2, self._random() * ceiling)
 
-    def _send(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None, late: Optional[str] = None) -> tuple[str, Any, Any]:
-        r = self._send_once(wire, reference, summary, late)
+    def _send(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None, late: Optional[str] = None,
+              behind: Optional[str] = None) -> tuple[str, Any, Any]:
+        """`behind`: how many more wait in the queue and where, so the dashboard can say that receipts are missing."""
+        r = self._send_once(wire, reference, summary, late, behind)
         if r[0] == "retry":
             self._last_wait = r[1]
         # Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
@@ -1156,7 +1186,8 @@ class Stamper:
                     self._wake.set()
         return r
 
-    def _send_once(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None, late: Optional[str] = None) -> tuple[str, Any, Any]:
+    def _send_once(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None, late: Optional[str] = None,
+                   behind: Optional[str] = None) -> tuple[str, Any, Any]:
         headers = {"Content-Type": "application/octet-stream", "X-API-Key": self.api_key}
         idem = stamp_idempotency_key(wire)
         if idem:
@@ -1167,6 +1198,8 @@ class Stamper:
             headers["Vernot-Summary"] = summary
         if late:
             headers["Vernot-Late"] = late
+        if behind:
+            headers["Vernot-Waiting"] = behind
         began = self._now()
         try:
             status, raw = self._post_api("/v1/stamp", headers, wire, self.timeout_s)
