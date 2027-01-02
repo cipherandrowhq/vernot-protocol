@@ -165,6 +165,9 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
         o(USAGE)
         return 0
     cmd, what, target = (pos + [None, None, None])[:3]
+    if cmd and cmd not in ("stamp", "verify", "verify-pack", "verify-anchor", "snapshot"):
+        e(f"unknown command {cmd}\n{USAGE}")
+        return 2
     which = cmd if cmd in ("stamp", "verify-pack", "verify-anchor") else what if cmd == "verify" else "pull" if cmd == "snapshot" and what == "pull" else None
     used = [*flags, *(["require-witness"] if wkeys else []), *(["signer"] if signers else [])]
     bad = next((f for f in used if f not in _ALLOWED[which]), None) if which in _ALLOWED else None

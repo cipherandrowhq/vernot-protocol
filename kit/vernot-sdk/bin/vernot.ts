@@ -128,6 +128,9 @@ export async function main(argv: string[], io: Io = { out: (s) => console.log(s)
   if (typeof p === "string") { io.err(`${p}\n${USAGE}`); return 2; }
   if (p.flags.help) { io.out(USAGE); return 0; }
   const [cmd, what, target] = p.pos;
+  if (cmd && !["stamp", "verify", "verify-pack", "anchor", "verify-anchor", "exports", "snapshot", "link", "pack"].includes(cmd)) {
+    io.err(`unknown command ${cmd}\n${USAGE}`); return 2;
+  }
   const own = ["stamp", "link", "pack", "verify-pack", "anchor", "verify-anchor", "exports"].includes(cmd);
   const which = own ? cmd : cmd === "verify" ? what : cmd === "snapshot" && what === "pull" ? "pull" : undefined;
   const used = [...Object.keys(p.flags), ...(p.witnesses.length ? ["require-witness"] : []), ...(p.signers.length ? ["signer"] : [])];
