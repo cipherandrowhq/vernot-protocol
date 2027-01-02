@@ -4,7 +4,7 @@
  "Delegation": "Yetki devri",
  "Handoffs": "Devirler",
  "Approvals": "Onaylar",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane bir limit koyar. Ajanı daha azını devredebilir, asla daha fazlasını değil. Başka bir şirket bütün zinciri çevrimdışı, ortak giriş olmadan kontrol eder.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane bir limit koyar. Ajanı daha azını devredebilir, asla daha fazlasını değil. Başka bir şirket bütün zinciri ortak giriş olmadan kontrol eder.",
  "Handed on": "Devredilen",
  "Asked for": "İstenen",
  "Revoke the agent's key": "Ajanın anahtarını iptal et",

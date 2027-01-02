@@ -4,7 +4,7 @@
  "Delegation": "Delega",
  "Handoffs": "Passaggi",
  "Approvals": "Approvazioni",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane fissa un limite. Il suo agente può passare di meno, mai di più. Un'altra azienda verifica l'intera catena offline, senza login condiviso.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane fissa un limite. Il suo agente può passare di meno, mai di più. Un'altra azienda verifica l'intera catena, senza login condiviso.",
  "Handed on": "Passato",
  "Asked for": "Richiesto",
  "Revoke the agent's key": "Revoca la chiave dell'agente",

@@ -4,7 +4,7 @@
  "Delegation": "委任",
  "Handoffs": "引き継ぎ",
  "Approvals": "承認",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Janeが上限を決めます。エージェントはそれより少なく引き継げますが、多くはできません。別の会社が、共通のログインなしにオフラインで連鎖全体を確認します。",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Janeが上限を決めます。エージェントはそれより少なく引き継げますが、多くはできません。別の会社が、共通のログインなしに連鎖全体を確認します。",
  "Handed on": "引き継いだ額",
  "Asked for": "求めた額",
  "Revoke the agent's key": "エージェントの鍵を失効させる",

@@ -76,7 +76,22 @@ seed (`create_identity(seed=...)`, `createIdentity({ seed })`).
 The replay guard keeps what it has seen in memory, in one process. Run one verifier per agent, or one
 process, and note that a restart forgets it: a message accepted before the restart can be accepted again
 until it is older than the 5 minute window. The TypeScript guard has a shared store and a
-`notBeforeMs` floor for this; the Python guard does not yet.
+`notBeforeMs` floor for this; the Python guard does not yet, so add the rule yourself. This refuses every
+message for the first 30 seconds after a start, which also covers a sender whose clock runs up to 30 seconds ahead:
+
+```python
+import time
+from vernot import ReplayGuard, Vernot
+
+class StartGuard(ReplayGuard):
+    def __init__(self, **options):
+        super().__init__(**options)
+        self.start_ms = int(time.time() * 1000) + 30_000
+    def check(self, key_id, message_id, ts_ms, namespace="nq"):
+        return "stale" if ts_ms < self.start_ms else super().check(key_id, message_id, ts_ms, namespace)
+
+v = Vernot(me, peers, replay_guard=StartGuard())  # make it in each worker process, after a fork
+```
 
 ## 4. Wrap your MCP client or server (1 line each)
 

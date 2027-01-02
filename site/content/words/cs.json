@@ -4,7 +4,7 @@
  "Delegation": "Delegování",
  "Handoffs": "Předání",
  "Approvals": "Schválení",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane nastaví limit. Její agent může předat méně, nikdy víc. Jiná firma zkontroluje celý řetězec offline, bez společného přihlášení.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane nastaví limit. Její agent může předat méně, nikdy víc. Jiná firma zkontroluje celý řetězec, bez společného přihlášení.",
  "Handed on": "Předáno",
  "Asked for": "Požadováno",
  "Revoke the agent's key": "Zneplatnit klíč agenta",

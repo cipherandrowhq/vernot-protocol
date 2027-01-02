@@ -4,7 +4,7 @@
  "Delegation": "위임",
  "Handoffs": "인계",
  "Approvals": "승인",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane이 한도를 정합니다. 에이전트는 더 적게 넘길 수는 있어도 더 많이는 못 넘깁니다. 다른 회사가 공동 로그인 없이 오프라인으로 전체 사슬을 확인합니다.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane이 한도를 정합니다. 에이전트는 더 적게 넘길 수는 있어도 더 많이는 못 넘깁니다. 다른 회사가 공동 로그인 없이 전체 사슬을 확인합니다.",
  "Handed on": "넘긴 금액",
  "Asked for": "요청한 금액",
  "Revoke the agent's key": "에이전트 키 폐기",

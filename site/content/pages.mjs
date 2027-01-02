@@ -190,7 +190,7 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 <section class="bk-hand bk-deleg" id="delegation"><div class="wrap">
 <div>
 <h2>Carry who allowed it, across company lines.</h2>
-<p class="soft">A person signs a grant that lets an agent act, with limits: an amount, a recipient, an end time. Each agent it hands work to gets the same limits or narrower. The chain rides inside the signed message, so another company checks it offline, with no shared login.</p>
+<p class="soft">A person signs a grant that lets an agent act, with limits: an amount, a recipient, an end time. Each agent it hands work to gets the same limits or narrower. The chain rides inside the signed message, so another company checks it with no shared login.</p>
 <div class="actions"><a class="btn ghost" href="/delegation.html">How delegation works</a></div>
 </div>
 <ol class="bk-chain" aria-hidden="true">
@@ -466,7 +466,24 @@ http = httpx.AsyncClient(transport=VernotA2ATransport(v, to=agent.key_id))
 app = VernotA2AMiddleware(app, v)`)}
 <p class="small">A changed argument in transit is refused with JSON-RPC error <code>-32050</code> before your tool runs. More on each: <a href="/sdks.html">SDKs</a>.</p>
 <h2 id="production">Before production</h2>
-<p>The replay check is in memory. Across several machines, pass one shared <code>replayGuard</code> (<code>replay_guard</code>). A restart empties it, so a message accepted just before could pass again inside its 5 minute window. Give the guard a <code>store</code> that survives a restart. Without one, <code>new ReplayGuard({ notBeforeMs: Date.now() })</code> in TypeScript refuses anything signed before the process started. The Python guard has no such setting yet.</p>
+<p>The replay check is in memory. Across several machines, pass one shared <code>replayGuard</code> (<code>replay_guard</code>). A restart empties it, so a message accepted just before could pass again inside its 5 minute window. Give the guard a <code>store</code> that survives a restart. Without one, create the guard when your process starts:</p>
+${langTabs("restart-code", `// TypeScript: one guard for the whole process
+import { ReplayGuard, vernot } from "@vernotprotocol/sdk";
+
+const replayGuard = new ReplayGuard({ notBeforeMs: Date.now() + 30_000 });
+const v = vernot({ identity, peers, replayGuard });`, `# Python has no setting for this yet, so add the rule yourself
+import time
+from vernot import ReplayGuard, Vernot
+
+class StartGuard(ReplayGuard):
+    def __init__(self, **options):
+        super().__init__(**options)
+        self.start_ms = int(time.time() * 1000) + 30_000
+    def check(self, key_id, message_id, ts_ms, namespace="nq"):
+        return "stale" if ts_ms < self.start_ms else super().check(key_id, message_id, ts_ms, namespace)
+
+v = Vernot(me, peers, replay_guard=StartGuard())  # in each worker process, after a fork`)}
+<p>Both refuse every message for the first 30 seconds after a start. That covers a sender whose clock runs up to 30 seconds ahead.</p>
 <p>A relay that cannot know the sender can pass <code>anySender: true</code> (<code>any_sender=True</code>): the result can be <code>verified</code>, but <code>actionable</code> stays false.</p>
 <h2 id="install-notes">Install notes</h2>
 <p class="small">The TypeScript files are ES modules with top level <code>await</code>: name them <code>.mjs</code> or <code>.mts</code>, or add <code>"type": "module"</code> to your <code>package.json</code>.</p>
@@ -501,7 +518,7 @@ export const how = {
 <h2 id="who-allowed-it">Who allowed it, and how far</h2>
 <p>A signature proves who sent a message. These say whether it was allowed to.</p>
 <ul>
-<li><b>Limits it carries.</b> A person signs a grant for an agent: which action, how much, for whom, until when. The agent can pass on less, never more, and the other company checks the whole chain offline. <a href="/delegation.html">Delegation</a></li>
+<li><b>Limits it carries.</b> A person signs a grant for an agent: which action, how much, for whom, until when. The agent can pass on less, never more, and the other company checks the whole chain itself. <a href="/delegation.html">Delegation</a></li>
 <li><b>A person's yes.</b> An approval is signed with the approver's own key and names the one action it covers, so anyone can check who said yes.</li>
 <li><b>Stopping a call before it leaves.</b> Signing alone does not block anything. For limits, held calls and a kill switch, run the <a href="/gateway.html">gateway</a> with <a href="${SITE.cloud}/gateway.html">agent controls</a> from VERNOT Cloud. They act on the calls you route through it.</li>
 </ul>

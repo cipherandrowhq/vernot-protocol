@@ -82,7 +82,7 @@ export const SITE = {
   // The launch build must name its day: a guessed default dated every post a week ahead.
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.12" : "0.6.1",
+  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.8.0" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },

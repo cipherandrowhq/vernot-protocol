@@ -4,7 +4,7 @@
  "Delegation": "Ủy quyền",
  "Handoffs": "Bàn giao",
  "Approvals": "Phê duyệt",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane đặt hạn mức. Tác nhân của cô có thể giao tiếp ít hơn, không bao giờ nhiều hơn. Công ty khác kiểm tra cả chuỗi ngoại tuyến, không cần đăng nhập chung.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane đặt hạn mức. Tác nhân của cô có thể giao tiếp ít hơn, không bao giờ nhiều hơn. Công ty khác kiểm tra cả chuỗi, không cần đăng nhập chung.",
  "Handed on": "Đã giao tiếp",
  "Asked for": "Đã yêu cầu",
  "Revoke the agent's key": "Thu hồi khóa của tác nhân",

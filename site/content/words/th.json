@@ -4,7 +4,7 @@
  "Delegation": "การมอบอำนาจ",
  "Handoffs": "การส่งต่องาน",
  "Approvals": "การอนุมัติ",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane ตั้งวงเงิน เอเจนต์ของ Jane ส่งต่อได้น้อยกว่า ไม่มีทางมากกว่า อีกบริษัทตรวจทั้งสายได้แบบออฟไลน์ โดยไม่ต้องใช้บัญชีร่วมกัน",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane ตั้งวงเงิน เอเจนต์ของ Jane ส่งต่อได้น้อยกว่า ไม่มีทางมากกว่า อีกบริษัทตรวจทั้งสายได้โดยไม่ต้องใช้บัญชีร่วมกัน",
  "Handed on": "ส่งต่อ",
  "Asked for": "ขอมา",
  "Revoke the agent's key": "เพิกถอนคีย์ของเอเจนต์",

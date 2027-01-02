@@ -4,7 +4,7 @@
  "Delegation": "التفويض",
  "Handoffs": "التسليم",
  "Approvals": "الموافقات",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "تضع Jane حدًا. يستطيع وكيلها أن يسلّم أقل، لا أكثر أبدًا. وتفحص شركة أخرى السلسلة كلها دون اتصال، ومن دون تسجيل دخول مشترك.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "تضع Jane حدًا. يستطيع وكيلها أن يسلّم أقل، لا أكثر أبدًا. وتفحص شركة أخرى السلسلة كلها من دون تسجيل دخول مشترك.",
  "Handed on": "المسلَّم",
  "Asked for": "المطلوب",
  "Revoke the agent's key": "ألغِ مفتاح الوكيل",

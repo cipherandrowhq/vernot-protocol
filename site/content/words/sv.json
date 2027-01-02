@@ -4,7 +4,7 @@
  "Delegation": "Delegering",
  "Handoffs": "Överlämningar",
  "Approvals": "Godkännanden",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane sätter en gräns. Hennes agent kan lämna över mindre, aldrig mer. Ett annat företag kontrollerar hela kedjan offline, utan delad inloggning.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane sätter en gräns. Hennes agent kan lämna över mindre, aldrig mer. Ett annat företag kontrollerar hela kedjan, utan delad inloggning.",
  "Handed on": "Överlämnat",
  "Asked for": "Begärt",
  "Revoke the agent's key": "Återkalla agentens nyckel",

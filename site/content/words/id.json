@@ -4,7 +4,7 @@
  "Delegation": "Delegasi",
  "Handoffs": "Serah terima",
  "Approvals": "Persetujuan",
- "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login.": "Jane menetapkan batas. Agennya bisa meneruskan lebih sedikit, tidak pernah lebih. Perusahaan lain memeriksa seluruh rantai secara offline, tanpa login bersama.",
+ "Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain, with no shared login.": "Jane menetapkan batas. Agennya bisa meneruskan lebih sedikit, tidak pernah lebih. Perusahaan lain memeriksa seluruh rantai, tanpa login bersama.",
  "Handed on": "Diteruskan",
  "Asked for": "Diminta",
  "Revoke the agent's key": "Cabut kunci agen",

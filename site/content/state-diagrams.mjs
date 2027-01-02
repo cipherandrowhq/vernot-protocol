@@ -64,7 +64,7 @@ const keys = figure("keys", "Signing keys. A key is active, then ending once a n
 ]);
 
 export const stateDiagrams = `<h2 id="state-diagrams">State diagrams</h2>
-<p>For reviewers: how the parts that remember something, or depend on time, change. Nothing enters a diagram before its signature is checked.</p>
+<p>For reviewers: how the parts that remember something, or depend on time, change. Nothing enters a diagram before its signature is checked. What each arrow means, and the limits, are in <a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/docs/vernot/security/STATE-MACHINES.md">the full document</a>.</p>
 <h3 id="state-replay">Replay protection</h3>
 ${replay}
 <h3 id="state-grants">Delegation grants</h3>

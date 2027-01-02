@@ -28,8 +28,10 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys:ro" \\
 curl -s "$VERNOT_API_URL/v1/keys" -H "X-API-Key: $VERNOT_API_KEY" \\
   -H "Content-Type: application/json" --data @reg.json`;
 
-const GW_RUN = `docker run -p 127.0.0.1:8787:8787 --user "$(id -u):$(id -g)" \\
+const GW_RUN = `mkdir -p state
+docker run -p 127.0.0.1:8787:8787 --user "$(id -u):$(id -g)" \\
   -v "$PWD/keys:/keys:ro" -v "$PWD/gateway.json:/etc/vernot/gateway.json:ro" \\
+  -v "$PWD/state:/state" -e VERNOT_GATEWAY_AHEAD_FILE=/state/ahead \\
   -e VERNOT_GATEWAY_CONFIG=/etc/vernot/gateway.json \\
   -e VERNOT_GATEWAY_KEY_FILE=/keys/gateway.key \\
   -e VERNOT_GATEWAY_TOKEN="$LOCAL_TOKEN" \\
@@ -62,6 +64,7 @@ ${pre(GW_REG)}
 <h3>3. Run it with stamping on</h3>
 <p>Put your partner's <code>peer</code> entry under <code>peers</code> in <code>gateway.json</code>. Set <code>LOCAL_TOKEN</code> and <code>SIGN_TOKEN</code> to two different random values, for example from <code>openssl rand -hex 32</code>.</p>
 ${pre(GW_RUN)}
+<p class="small">Keep <code>state</code> writable and on a volume that outlives the container: the gateway notes senders with a fast clock there. If it cannot write the file it warns and keeps running, and a message from such a sender could pass again after a restart. A power cut can lose the last note.</p>
 <p>With <code>required</code>, the gateway waits for the receipt and refuses to hand back a message it could not stamp (<code>502 stamp_failed</code>). The default, <code>best_effort</code>, stamps in the background.</p>
 <h3>4. Sign from your code</h3>
 ${pre(GW_SIGN)}
